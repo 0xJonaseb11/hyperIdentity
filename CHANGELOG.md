@@ -4,6 +4,16 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-06-23
+
+### Added
+
+- REST API v1: identity, credential, and verification endpoints
+- API bootstrap with config, Fabric services, Redis, and middleware chain
+- Bearer/`X-API-Key` auth middleware (optional via `api_key` config)
+- Per-IP rate limiting middleware (`rate_limit_rps`)
+- OpenAPI 3.0 spec at `configs/api/openapi.yaml`
+
 ## [0.2.0] - 2026-06-23
 
 ### Added

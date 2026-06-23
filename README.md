@@ -57,6 +57,29 @@ scripts/       Setup, deploy, and test helpers
 test/          Integration and benchmark tests
 ```
 
+### Run API locally
+
+```bash
+make docker-up
+CONFIG_PATH=configs/config.yaml go run cmd/api/main.go
+curl http://localhost:8080/health
+curl http://localhost:8080/api/v1/identities/{did}
+```
+
+### API endpoints
+
+| Method | Path | Description |
+|--------|------|-------------|
+| GET | `/health` | Liveness |
+| GET | `/ready` | Readiness (checks Redis) |
+| GET | `/api/v1/identities/{id}` | Get public identity |
+| POST | `/api/v1/identities` | Issue identity |
+| GET | `/api/v1/credentials/{id}` | Get credential |
+| POST | `/api/v1/credentials` | Issue credential |
+| POST | `/api/v1/verifications` | Verify identity status |
+
+OpenAPI spec: `configs/api/openapi.yaml`
+
 ### Run client (requires Fabric test-network + Redis)
 
 ```bash
@@ -69,6 +92,7 @@ CONFIG_PATH=configs/config.yaml go run cmd/client/main.go
 
 | Variable | Default | Description |
 |----------|---------|-------------|
+| `API_KEY` | optional | Bearer or `X-API-Key` for protected routes |
 | `CONFIG_PATH` | `configs/config.yaml` | Application config file |
 | `FABRIC_CERT_PATH` | from config | Fabric user certificate |
 | `FABRIC_KEY_PATH` | from config | Fabric private key or keystore dir |
