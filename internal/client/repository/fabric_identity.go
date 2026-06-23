@@ -31,20 +31,24 @@ func (r *FabricIdentityRepository) Get(ctx context.Context, id string) (*identit
 	return &item, nil
 }
 
-func (r *FabricIdentityRepository) Save(ctx context.Context, item *identity.Identity) error {
-	if item == nil {
-		return fmt.Errorf("identity is nil")
+func (r *FabricIdentityRepository) Issue(ctx context.Context, input *identity.IssueInput) (*identity.Identity, error) {
+	if input == nil {
+		return nil, fmt.Errorf("issue input is nil")
 	}
 
-	payload, err := json.Marshal(item)
+	if err := input.Validate(); err != nil {
+		return nil, fmt.Errorf("validation failed: %w", err)
+	}
+
+	payload, err := json.Marshal(input)
 	if err != nil {
-		return fmt.Errorf("failed to marshal identity: %w", err)
+		return nil, fmt.Errorf("failed to marshal issue input: %w", err)
 	}
 
 	_, err = r.contract.SubmitTransaction(ctx, "IssueIdentity", string(payload))
 	if err != nil {
-		return fmt.Errorf("failed to submit IssueIdentity: %w", err)
+		return nil, fmt.Errorf("failed to submit IssueIdentity: %w", err)
 	}
 
-	return nil
+	return r.Get(ctx, input.ID)
 }

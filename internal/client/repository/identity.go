@@ -7,12 +7,11 @@ import (
 	"time"
 
 	"github.com/0xJonaseb11/hyperIdentity/internal/chaincode/identity"
-	"github.com/0xJonaseb11/hyperIdentity/pkg/redis"
 )
 
 type IdentityStore interface {
 	Get(ctx context.Context, id string) (*identity.Identity, error)
-	Save(ctx context.Context, item *identity.Identity) error
+	Issue(ctx context.Context, input *identity.IssueInput) (*identity.Identity, error)
 }
 
 type Cache interface {
@@ -49,34 +48,34 @@ func (r *CachedIdentityRepository) Get(ctx context.Context, id string) (*identit
 		return nil, err
 	}
 
-	data, err := json.Marshal(item)
-	if err != nil {
-		return nil, fmt.Errorf("failed to marshal identity for cache: %w", err)
-	}
-
-	if err := r.cache.Set(ctx, cacheKey, data, r.ttl); err != nil {
-		return nil, fmt.Errorf("failed to cache identity %s: %w", id, err)
+	if err := r.setCache(ctx, item); err != nil {
+		return nil, err
 	}
 
 	return item, nil
 }
 
-func (r *CachedIdentityRepository) Save(ctx context.Context, item *identity.Identity) error {
-	if item == nil {
-		return fmt.Errorf("identity is nil")
+func (r *CachedIdentityRepository) Issue(ctx context.Context, input *identity.IssueInput) (*identity.Identity, error) {
+	item, err := r.store.Issue(ctx, input)
+	if err != nil {
+		return nil, err
 	}
 
-	if err := r.store.Save(ctx, item); err != nil {
-		return err
+	if err := r.setCache(ctx, item); err != nil {
+		return nil, err
 	}
 
+	return item, nil
+}
+
+func (r *CachedIdentityRepository) setCache(ctx context.Context, item *identity.Identity) error {
 	data, err := json.Marshal(item)
 	if err != nil {
 		return fmt.Errorf("failed to marshal identity for cache: %w", err)
 	}
 
 	if err := r.cache.Set(ctx, identityCacheKey(item.ID), data, r.ttl); err != nil {
-		return fmt.Errorf("failed to update identity cache: %w", err)
+		return fmt.Errorf("failed to cache identity %s: %w", item.ID, err)
 	}
 
 	return nil
@@ -86,6 +85,11 @@ func identityCacheKey(id string) string {
 	return "identity:" + id
 }
 
-func NewRedisCache(client *redis.Client) *RedisCache {
+func NewRedisCache(client RedisClient) *RedisCache {
 	return NewRedisCacheFuncs(client.Get, client.Set)
+}
+
+type RedisClient interface {
+	Get(ctx context.Context, key string) ([]byte, error)
+	Set(ctx context.Context, key string, value []byte, ttl time.Duration) error
 }

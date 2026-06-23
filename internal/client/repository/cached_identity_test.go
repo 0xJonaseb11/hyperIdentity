@@ -34,8 +34,8 @@ func (s *stubIdentityStore) Get(_ context.Context, _ string) (*identity.Identity
 	return s.item, nil
 }
 
-func (s *stubIdentityStore) Save(_ context.Context, _ *identity.Identity) error {
-	return nil
+func (s *stubIdentityStore) Issue(_ context.Context, input *identity.IssueInput) (*identity.Identity, error) {
+	return &identity.Identity{ID: input.ID, Nationality: input.Nationality, Status: "ACTIVE"}, nil
 }
 
 func TestCachedIdentityRepository_GetUsesCache(t *testing.T) {

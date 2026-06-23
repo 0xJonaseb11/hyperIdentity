@@ -45,3 +45,32 @@ func (in identityInput) toPII() IdentityPII {
 		BirthDate: in.BirthDate,
 	}
 }
+
+type IssueInput struct {
+	ID          string    `json:"id"`
+	LegalName   LegalName `json:"legalName"`
+	BirthDate   int64     `json:"birthDate"`
+	Nationality string    `json:"nationality"`
+	Status      string    `json:"status"`
+	IssuedAt    int64     `json:"issuedAt"`
+}
+
+func (in *IssueInput) asInternal() identityInput {
+	return identityInput{
+		ID:          in.ID,
+		LegalName:   in.LegalName,
+		BirthDate:   in.BirthDate,
+		Nationality: in.Nationality,
+		Status:      in.Status,
+		IssuedAt:    in.IssuedAt,
+	}
+}
+
+func (in *IssueInput) Validate() error {
+	internal := in.asInternal()
+	return (&internal).Validate()
+}
+
+func (in *IssueInput) PublicIdentity() Identity {
+	return in.asInternal().toPublic()
+}

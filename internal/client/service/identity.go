@@ -8,7 +8,7 @@ import (
 
 type IdentityRepository interface {
 	Get(ctx context.Context, id string) (*identity.Identity, error)
-	Save(ctx context.Context, item *identity.Identity) error
+	Issue(ctx context.Context, input *identity.IssueInput) (*identity.Identity, error)
 }
 
 type IdentityService struct {
@@ -21,4 +21,8 @@ func NewIdentityService(repo IdentityRepository) *IdentityService {
 
 func (s *IdentityService) Get(ctx context.Context, id string) (*identity.Identity, error) {
 	return s.repo.Get(ctx, id)
+}
+
+func (s *IdentityService) Issue(ctx context.Context, input *identity.IssueInput) (*identity.Identity, error) {
+	return s.repo.Issue(ctx, input)
 }
