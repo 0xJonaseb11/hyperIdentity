@@ -1,6 +1,9 @@
 package service
 
-import "context"
+import (
+	"context"
+	"time"
+)
 
 type VerificationResult struct {
 	IdentityID  string `json:"identityId"`
@@ -26,6 +29,7 @@ func (s *VerificationService) Verify(ctx context.Context, identityID string) (*V
 	return &VerificationResult{
 		IdentityID:  identity.ID,
 		Verified:    identity.Status == "ACTIVE",
+		CheckedAt:   time.Now().Unix(),
 		CountryCode: identity.Nationality,
 	}, nil
 }
