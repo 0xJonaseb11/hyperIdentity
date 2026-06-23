@@ -16,7 +16,7 @@ import (
 func TestVerificationHandler_Verify(t *testing.T) {
 	repo := &identityRepoStub{item: &identity.Identity{ID: testDID, Nationality: "US", Status: "ACTIVE"}}
 	identitySvc := service.NewIdentityService(repo)
-	verifySvc := service.NewVerificationService(identitySvc)
+	verifySvc := service.NewVerificationService(identitySvc, nil, false, nil)
 	h := handler.NewVerificationHandler(verifySvc)
 
 	body := `{"identityId":"` + testDID + `"}`

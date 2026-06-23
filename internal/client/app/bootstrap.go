@@ -3,10 +3,14 @@ package app
 import (
 	"context"
 	"fmt"
+	"net/http"
+	"time"
 
 	"github.com/0xJonaseb11/hyperIdentity/internal/client/gateway"
 	"github.com/0xJonaseb11/hyperIdentity/internal/client/repository"
+	"github.com/0xJonaseb11/hyperIdentity/internal/client/sanctions"
 	"github.com/0xJonaseb11/hyperIdentity/internal/client/service"
+	"github.com/0xJonaseb11/hyperIdentity/internal/pkg/metrics"
 	"github.com/0xJonaseb11/hyperIdentity/pkg/config"
 	"github.com/0xJonaseb11/hyperIdentity/pkg/fabric"
 	"github.com/0xJonaseb11/hyperIdentity/pkg/redis"
@@ -18,6 +22,8 @@ type Services struct {
 	Verification *service.VerificationService
 	Gateway      *gateway.Client
 	Redis        *redis.Client
+	Metrics      *metrics.Registry
+	Config       *config.Config
 }
 
 type Options struct {
@@ -87,9 +93,22 @@ func Bootstrap(ctx context.Context, opts Options) (*Services, error) {
 	cachedIdentity := repository.NewCachedIdentityRepository(fabricIdentity, cache, cfg.CacheTTL)
 	fabricCredential := repository.NewFabricCredentialRepository(contract)
 
+	metricsReg := metrics.NewRegistry()
+
+	var sanctionsChecker sanctions.Checker
+	if cfg.SanctionsEnabled {
+		oracle := sanctions.NewHTTPOracle(cfg.SanctionsAPIURL, cfg.SanctionsAPIKey, nil)
+		sanctionsChecker = sanctions.NewCachedChecker(oracle, redisClient, cfg.SanctionsCacheTTL)
+	}
+
 	identitySvc := service.NewIdentityService(cachedIdentity)
 	credentialSvc := service.NewCredentialService(fabricCredential)
-	verificationSvc := service.NewVerificationService(identitySvc)
+	verificationSvc := service.NewVerificationService(
+		identitySvc,
+		sanctionsChecker,
+		cfg.SanctionsEnabled,
+		metricsReg,
+	)
 
 	return &Services{
 		Identity:     identitySvc,
@@ -97,6 +116,8 @@ func Bootstrap(ctx context.Context, opts Options) (*Services, error) {
 		Verification: verificationSvc,
 		Gateway:      gatewayClient,
 		Redis:        redisClient,
+		Metrics:      metricsReg,
+		Config:       cfg,
 	}, nil
 }
 
@@ -117,4 +138,27 @@ func (s *Services) Ready(ctx context.Context) error {
 		return fmt.Errorf("redis client not initialized")
 	}
 	return s.Redis.Ping(ctx)
+}
+
+func (s *Services) StartMetricsServer(ctx context.Context) *http.Server {
+	if s.Config == nil || !s.Config.MetricsEnabled || s.Metrics == nil {
+		return nil
+	}
+
+	mux := http.NewServeMux()
+	mux.Handle("GET /metrics", s.Metrics.Handler())
+
+	server := &http.Server{
+		Addr:              fmt.Sprintf("0.0.0.0:%d", s.Config.MetricsPort),
+		Handler:           mux,
+		ReadHeaderTimeout: 5 * time.Second,
+	}
+
+	go func() {
+		if err := server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+			fmt.Printf("metrics server failed: %v\n", err)
+		}
+	}()
+
+	return server
 }

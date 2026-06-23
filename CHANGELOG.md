@@ -8,6 +8,23 @@ All notable changes to this project are documented in this file.
 
 - Contributing guide: branch-based workflow and PR policy (no direct pushes to `main`)
 
+## [0.5.0] - 2026-06-24
+
+### Added
+
+- Sanctions oracle HTTP client (`POST /v1/check`) with Redis cache (24h TTL)
+- Sanctions screening in verification flow (loads PII from chaincode when `sanctions_enabled`)
+- Prometheus metrics registry: HTTP requests, verify duration, sanctions counters
+- Metrics server on `metrics_port` (default 9090) when `metrics_enabled`
+- Identity repository `GetPII` for private data collection reads
+- Benchmarks: Merkle root, issue input validation, sanctions cache key (`make bench`)
+
+### Changed
+
+- Verification response includes `sanctionsClear` field
+- Metrics use injected registry (no global default)
+- Config: `sanctions_enabled`, `sanctions_api_key`, `sanctions_cache_ttl`, `metrics_enabled`, `metrics_port`
+
 ## [0.4.0] - 2026-06-24
 
 ### Added

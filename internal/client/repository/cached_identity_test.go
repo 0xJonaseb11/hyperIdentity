@@ -34,6 +34,14 @@ func (s *stubIdentityStore) Get(_ context.Context, _ string) (*identity.Identity
 	return s.item, nil
 }
 
+func (s *stubIdentityStore) GetPII(_ context.Context, id string) (*identity.IdentityPII, error) {
+	return &identity.IdentityPII{
+		ID:        id,
+		LegalName: identity.LegalName{GivenNames: []string{"Jane"}, FamilyName: "Doe"},
+		BirthDate: 631152000,
+	}, nil
+}
+
 func (s *stubIdentityStore) Issue(_ context.Context, input *identity.IssueInput) (*identity.Identity, error) {
 	return &identity.Identity{ID: input.ID, Nationality: input.Nationality, Status: "ACTIVE"}, nil
 }

@@ -11,6 +11,7 @@ import (
 
 type IdentityStore interface {
 	Get(ctx context.Context, id string) (*identity.Identity, error)
+	GetPII(ctx context.Context, id string) (*identity.IdentityPII, error)
 	Issue(ctx context.Context, input *identity.IssueInput) (*identity.Identity, error)
 }
 
@@ -53,6 +54,10 @@ func (r *CachedIdentityRepository) Get(ctx context.Context, id string) (*identit
 	}
 
 	return item, nil
+}
+
+func (r *CachedIdentityRepository) GetPII(ctx context.Context, id string) (*identity.IdentityPII, error) {
+	return r.store.GetPII(ctx, id)
 }
 
 func (r *CachedIdentityRepository) Issue(ctx context.Context, input *identity.IssueInput) (*identity.Identity, error) {

@@ -31,6 +31,20 @@ func (r *FabricIdentityRepository) Get(ctx context.Context, id string) (*identit
 	return &item, nil
 }
 
+func (r *FabricIdentityRepository) GetPII(ctx context.Context, id string) (*identity.IdentityPII, error) {
+	result, err := r.contract.EvaluateTransaction(ctx, "GetIdentityPII", id)
+	if err != nil {
+		return nil, fmt.Errorf("failed to evaluate GetIdentityPII for %s: %w", id, err)
+	}
+
+	var item identity.IdentityPII
+	if err := json.Unmarshal(result, &item); err != nil {
+		return nil, fmt.Errorf("failed to unmarshal identity PII %s: %w", id, err)
+	}
+
+	return &item, nil
+}
+
 func (r *FabricIdentityRepository) Issue(ctx context.Context, input *identity.IssueInput) (*identity.Identity, error) {
 	if input == nil {
 		return nil, fmt.Errorf("issue input is nil")
