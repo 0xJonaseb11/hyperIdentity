@@ -8,6 +8,7 @@ import (
 
 type IdentityRepository interface {
 	Get(ctx context.Context, id string) (*identity.Identity, error)
+	GetPII(ctx context.Context, id string) (*identity.IdentityPII, error)
 	Issue(ctx context.Context, input *identity.IssueInput) (*identity.Identity, error)
 }
 
@@ -21,6 +22,10 @@ func NewIdentityService(repo IdentityRepository) *IdentityService {
 
 func (s *IdentityService) Get(ctx context.Context, id string) (*identity.Identity, error) {
 	return s.repo.Get(ctx, id)
+}
+
+func (s *IdentityService) GetPII(ctx context.Context, id string) (*identity.IdentityPII, error) {
+	return s.repo.GetPII(ctx, id)
 }
 
 func (s *IdentityService) Issue(ctx context.Context, input *identity.IssueInput) (*identity.Identity, error) {

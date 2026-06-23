@@ -28,7 +28,12 @@ type Config struct {
 	CacheTTL        time.Duration `yaml:"cache_ttl" validate:"required"`
 	MaxConnections  int           `yaml:"max_connections" validate:"min=10"`
 	Timeout         time.Duration `yaml:"timeout" validate:"required"`
-	SanctionsAPIURL string        `yaml:"sanctions_api_url" validate:"required,url"`
+	SanctionsAPIURL   string        `yaml:"sanctions_api_url" validate:"required,url"`
+	SanctionsAPIKey   string        `yaml:"sanctions_api_key"`
+	SanctionsEnabled  bool          `yaml:"sanctions_enabled"`
+	SanctionsCacheTTL time.Duration `yaml:"sanctions_cache_ttl"`
+	MetricsEnabled    bool          `yaml:"metrics_enabled"`
+	MetricsPort       int           `yaml:"metrics_port" validate:"omitempty,min=1024,max=65535"`
 	APIKey          string        `yaml:"api_key"`
 	RateLimitRPS    float64       `yaml:"rate_limit_rps"`
 	Fabric          FabricConfig  `yaml:"fabric" validate:"required"`
@@ -57,6 +62,12 @@ func Load(path string) (*Config, error) {
 	}
 	if cfg.RateLimitRPS == 0 {
 		cfg.RateLimitRPS = 100
+	}
+	if cfg.SanctionsCacheTTL == 0 {
+		cfg.SanctionsCacheTTL = 24 * time.Hour
+	}
+	if cfg.MetricsEnabled && cfg.MetricsPort == 0 {
+		cfg.MetricsPort = 9090
 	}
 
 	validate := validator.New()
@@ -103,5 +114,17 @@ func applyEnvOverrides(cfg *Config) {
 	}
 	if v := os.Getenv("API_KEY"); v != "" {
 		cfg.APIKey = v
+	}
+	if v := os.Getenv("SANCTIONS_API_KEY"); v != "" {
+		cfg.SanctionsAPIKey = v
+	}
+	if v := os.Getenv("METRICS_ENABLED"); v == "true" {
+		cfg.MetricsEnabled = true
+	}
+	if v := os.Getenv("METRICS_PORT"); v != "" {
+		var port int
+		if _, err := fmt.Sscanf(v, "%d", &port); err == nil {
+			cfg.MetricsPort = port
+		}
 	}
 }
