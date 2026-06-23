@@ -3,6 +3,7 @@ package migration
 import (
 	"encoding/json"
 	"fmt"
+	"time"
 
 	"github.com/hyperledger/fabric-contract-api-go/v2/contractapi"
 
@@ -23,19 +24,116 @@ func (c *Contract) RegisterMigration(ctx contractapi.TransactionContextInterface
 		return fmt.Errorf("invalid migration JSON: %w", err)
 	}
 
+	if record.Status == "" {
+		record.Status = "PENDING"
+	}
+	if record.CreatedAt == 0 {
+		record.CreatedAt = time.Now().Unix()
+	}
+
 	if err := record.Validate(); err != nil {
 		return fmt.Errorf("validation failed: %w", err)
 	}
 
+	if existing, _ := ctx.GetStub().GetState(migrationKey(record.ID)); len(existing) > 0 {
+		return fmt.Errorf("migration %s already exists", record.ID)
+	}
+
+	return c.store(ctx, &record)
+}
+
+func (c *Contract) GetMigration(ctx contractapi.TransactionContextInterface, id string) (*Migration, error) {
+	if id == "" {
+		return nil, fmt.Errorf("migration id is required")
+	}
+
+	data, err := ctx.GetStub().GetState(migrationKey(id))
+	if err != nil {
+		return nil, fmt.Errorf("failed to read migration %s: %w", id, err)
+	}
+	if data == nil {
+		return nil, fmt.Errorf("migration %s not found", id)
+	}
+
+	var record Migration
+	if err := json.Unmarshal(data, &record); err != nil {
+		return nil, fmt.Errorf("failed to unmarshal migration %s: %w", id, err)
+	}
+
+	return &record, nil
+}
+
+func (c *Contract) ApplyMigration(ctx contractapi.TransactionContextInterface, id string) (*Migration, error) {
+	record, err := c.GetMigration(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+
+	if record.Status == "APPLIED" {
+		return record, nil
+	}
+	if record.Status == "FAILED" {
+		return nil, fmt.Errorf("migration %s is failed", id)
+	}
+
+	if err := c.removeStatusIndex(ctx, record); err != nil {
+		return nil, err
+	}
+
+	record.Status = "APPLIED"
+	record.AppliedAt = time.Now().Unix()
+
+	if err := c.store(ctx, record); err != nil {
+		return nil, err
+	}
+
+	if err := ctx.GetStub().SetEvent("MigrationApplied", []byte(record.ID)); err != nil {
+		return nil, fmt.Errorf("failed to emit event: %w", err)
+	}
+
+	return record, nil
+}
+
+func (c *Contract) store(ctx contractapi.TransactionContextInterface, record *Migration) error {
 	data, err := json.Marshal(record)
 	if err != nil {
 		return fmt.Errorf("failed to marshal migration: %w", err)
 	}
 
-	key := keys.MakeKey(keys.ObjectMigration, record.ID)
+	key := migrationKey(record.ID)
 	if err := ctx.GetStub().PutState(key, data); err != nil {
 		return fmt.Errorf("failed to store migration: %w", err)
 	}
 
+	if err := c.putStatusIndex(ctx, record); err != nil {
+		return err
+	}
+
 	return nil
+}
+
+func migrationKey(id string) string {
+	return keys.MakeKey(keys.ObjectMigration, id)
+}
+
+func (c *Contract) putStatusIndex(ctx contractapi.TransactionContextInterface, record *Migration) error {
+	indexKey, err := ctx.GetStub().CreateCompositeKey(
+		keys.ObjectMigration,
+		[]string{"status", record.Status, record.ID},
+	)
+	if err != nil {
+		return fmt.Errorf("failed to create status index: %w", err)
+	}
+	return ctx.GetStub().PutState(indexKey, []byte{0x00})
+}
+
+func (c *Contract) removeStatusIndex(ctx contractapi.TransactionContextInterface, record *Migration) error {
+	indexKey, err := ctx.GetStub().CreateCompositeKey(
+		keys.ObjectMigration,
+		[]string{"status", record.Status, record.ID},
+	)
+	if err != nil {
+		return fmt.Errorf("failed to create status index: %w", err)
+	}
+	return ctx.GetStub().DelState(indexKey)
 }

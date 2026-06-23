@@ -53,6 +53,9 @@ Cross-border digital identity and credential verification platform built on Hype
 | GET | `/api/v1/credentials/{id}` | Get credential |
 | POST | `/api/v1/credentials` | Issue credential |
 | POST | `/api/v1/verifications` | Verify identity (+ sanctions when enabled) |
+| GET | `/api/v1/migrations/{id}` | Get cross-border migration |
+| POST | `/api/v1/migrations` | Register migration |
+| POST | `/api/v1/migrations/{id}/apply` | Apply migration |
 
 - Optional Bearer / `X-API-Key` authentication (`api_key` in config)
 - Per-IP rate limiting (`rate_limit_rps`, default 100)
