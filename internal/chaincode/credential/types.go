@@ -13,6 +13,13 @@ type Credential struct {
 	DocumentHash string `json:"documentHash"`
 }
 
+type CredentialBatch struct {
+	ID       string `json:"id"`
+	RootHash string `json:"rootHash"`
+	Count    int    `json:"count"`
+	IssuedAt int64  `json:"issuedAt"`
+}
+
 func (c *Credential) Validate() error {
 	if c.ID == "" {
 		return fmt.Errorf("credential id is required")

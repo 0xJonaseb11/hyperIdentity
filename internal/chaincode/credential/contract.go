@@ -3,8 +3,12 @@ package credential
 import (
 	"encoding/json"
 	"fmt"
+	"time"
 
 	"github.com/hyperledger/fabric-contract-api-go/v2/contractapi"
+
+	"github.com/0xJonaseb11/hyperIdentity/internal/chaincode/keys"
+	"github.com/0xJonaseb11/hyperIdentity/internal/pkg/crypto"
 )
 
 type Contract struct {
@@ -21,24 +25,56 @@ func (c *Contract) IssueCredential(ctx contractapi.TransactionContextInterface, 
 		return fmt.Errorf("invalid credential JSON: %w", err)
 	}
 
-	if err := cred.Validate(); err != nil {
-		return fmt.Errorf("validation failed: %w", err)
+	return c.issueOne(ctx, &cred)
+}
+
+func (c *Contract) IssueCredentialBatch(ctx contractapi.TransactionContextInterface, credentialsJSON string) (*CredentialBatch, error) {
+	var creds []Credential
+	if err := json.Unmarshal([]byte(credentialsJSON), &creds); err != nil {
+		return nil, fmt.Errorf("invalid credentials JSON: %w", err)
 	}
 
-	data, err := json.Marshal(cred)
+	if len(creds) == 0 {
+		return nil, fmt.Errorf("empty credential batch")
+	}
+
+	hashes := make([]string, 0, len(creds))
+	for i := range creds {
+		if creds[i].IssuedAt == 0 {
+			creds[i].IssuedAt = time.Now().Unix()
+		}
+		if err := c.issueOne(ctx, &creds[i]); err != nil {
+			return nil, fmt.Errorf("failed to issue credential %s: %w", creds[i].ID, err)
+		}
+		hashes = append(hashes, creds[i].DocumentHash)
+	}
+
+	root, err := crypto.MerkleRoot(hashes)
 	if err != nil {
-		return fmt.Errorf("failed to marshal credential: %w", err)
+		return nil, fmt.Errorf("failed to compute merkle root: %w", err)
 	}
 
-	if err := ctx.GetStub().PutState(cred.ID, data); err != nil {
-		return fmt.Errorf("failed to store credential: %w", err)
+	batch := CredentialBatch{
+		ID:       keys.MakeKey("batch", root),
+		RootHash: root,
+		Count:    len(creds),
+		IssuedAt: time.Now().Unix(),
 	}
 
-	if err := ctx.GetStub().SetEvent("CredentialIssued", []byte(cred.ID)); err != nil {
-		return fmt.Errorf("failed to emit event: %w", err)
+	data, err := json.Marshal(batch)
+	if err != nil {
+		return nil, fmt.Errorf("failed to marshal batch: %w", err)
 	}
 
-	return nil
+	if err := ctx.GetStub().PutState(batch.ID, data); err != nil {
+		return nil, fmt.Errorf("failed to store batch: %w", err)
+	}
+
+	if err := ctx.GetStub().SetEvent("CredentialBatchIssued", []byte(batch.ID)); err != nil {
+		return nil, fmt.Errorf("failed to emit event: %w", err)
+	}
+
+	return &batch, nil
 }
 
 func (c *Contract) GetCredential(ctx contractapi.TransactionContextInterface, id string) (*Credential, error) {
@@ -56,4 +92,41 @@ func (c *Contract) GetCredential(ctx contractapi.TransactionContextInterface, id
 	}
 
 	return &cred, nil
+}
+
+func (c *Contract) issueOne(ctx contractapi.TransactionContextInterface, cred *Credential) error {
+	if err := cred.Validate(); err != nil {
+		return fmt.Errorf("validation failed: %w", err)
+	}
+
+	if cred.DocumentHash == "" {
+		cred.DocumentHash = crypto.HashSHA256([]byte(cred.ID))
+	}
+
+	data, err := json.Marshal(cred)
+	if err != nil {
+		return fmt.Errorf("failed to marshal credential: %w", err)
+	}
+
+	if err := ctx.GetStub().PutState(cred.ID, data); err != nil {
+		return fmt.Errorf("failed to store credential: %w", err)
+	}
+
+	indexKey, err := ctx.GetStub().CreateCompositeKey(
+		keys.ObjectCredential,
+		[]string{"issuer", cred.IssuerDID, "status", cred.Status, "id", cred.ID},
+	)
+	if err != nil {
+		return fmt.Errorf("failed to create composite key: %w", err)
+	}
+
+	if err := ctx.GetStub().PutState(indexKey, []byte(cred.ID)); err != nil {
+		return fmt.Errorf("failed to store credential index: %w", err)
+	}
+
+	if err := ctx.GetStub().SetEvent("CredentialIssued", []byte(cred.ID)); err != nil {
+		return fmt.Errorf("failed to emit event: %w", err)
+	}
+
+	return nil
 }

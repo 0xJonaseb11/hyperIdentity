@@ -2,15 +2,40 @@ package identity
 
 import (
 	"fmt"
-	"regexp"
 
 	"github.com/0xJonaseb11/hyperIdentity/internal/pkg/validation"
 )
 
-var didPattern = regexp.MustCompile(`^did:hyperidentity:[a-f0-9]{64}$`)
+func (in *identityInput) Validate() error {
+	if !validation.IsDID(in.ID) {
+		return fmt.Errorf("invalid DID format: %s", in.ID)
+	}
+
+	if !validation.IsCountryCode(in.Nationality) {
+		return fmt.Errorf("invalid nationality code: %s", in.Nationality)
+	}
+
+	if in.LegalName.FamilyName == "" || len(in.LegalName.GivenNames) == 0 {
+		return fmt.Errorf("legal name is required")
+	}
+
+	if in.BirthDate < 0 {
+		return fmt.Errorf("invalid birth date")
+	}
+
+	switch in.Status {
+	case "ACTIVE", "SUSPENDED", "INACTIVE":
+	case "":
+		in.Status = "ACTIVE"
+	default:
+		return fmt.Errorf("invalid status: %s", in.Status)
+	}
+
+	return nil
+}
 
 func (i *Identity) Validate() error {
-	if !didPattern.MatchString(i.ID) {
+	if !validation.IsDID(i.ID) {
 		return fmt.Errorf("invalid DID format: %s", i.ID)
 	}
 
@@ -22,6 +47,22 @@ func (i *Identity) Validate() error {
 	case "ACTIVE", "SUSPENDED", "INACTIVE":
 	default:
 		return fmt.Errorf("invalid status: %s", i.Status)
+	}
+
+	return nil
+}
+
+func (p *IdentityPII) Validate() error {
+	if !validation.IsDID(p.ID) {
+		return fmt.Errorf("invalid DID format: %s", p.ID)
+	}
+
+	if p.LegalName.FamilyName == "" || len(p.LegalName.GivenNames) == 0 {
+		return fmt.Errorf("legal name is required")
+	}
+
+	if p.BirthDate < 0 {
+		return fmt.Errorf("invalid birth date")
 	}
 
 	return nil

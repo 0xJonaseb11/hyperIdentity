@@ -2,7 +2,28 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+NETWORK_DIR="${ROOT_DIR}/fabric-samples/test-network"
+CHANNEL_NAME="${FABRIC_CHANNEL_NAME:-hyperidentity-channel}"
+CC_NAME="${FABRIC_CONTRACT_NAME:-hyperidentity}"
+CC_VERSION="${FABRIC_CC_VERSION:-1.0}"
+CC_SEQUENCE="${FABRIC_CC_SEQUENCE:-1}"
+CC_SRC="${ROOT_DIR}"
+COLLECTIONS_CFG="${ROOT_DIR}/configs/fabric/collections/identity-pii.json"
 
-echo "HyperIdentity chaincode deploy scaffold"
-echo "Project root: ${ROOT_DIR}"
-echo "Next: package and install chaincode on hyperidentity-channel"
+if [ ! -f "${NETWORK_DIR}/network.sh" ]; then
+  echo "Run scripts/setup.sh first to bootstrap fabric test-network"
+  exit 1
+fi
+
+pushd "${NETWORK_DIR}" >/dev/null
+./network.sh deployCC \
+  -ccn "${CC_NAME}" \
+  -ccp "${CC_SRC}" \
+  -ccl golang \
+  -ccv "${CC_VERSION}" \
+  -ccs "${CC_SEQUENCE}" \
+  -c "${CHANNEL_NAME}" \
+  -cccg "${COLLECTIONS_CFG}"
+popd >/dev/null
+
+echo "Deployed chaincode ${CC_NAME} on channel ${CHANNEL_NAME}"

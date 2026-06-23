@@ -1,0 +1,12 @@
+{
+  "index": {
+    "fields": [
+      { "status": "asc" },
+      { "nationality": "asc" },
+      { "issuedAt": "desc" }
+    ]
+  },
+  "ddoc": "identity",
+  "name": "identity_status_idx",
+  "type": "json"
+}

@@ -5,6 +5,8 @@ import (
 	"fmt"
 
 	"github.com/hyperledger/fabric-contract-api-go/v2/contractapi"
+
+	"github.com/0xJonaseb11/hyperIdentity/internal/chaincode/keys"
 )
 
 type Contract struct {
@@ -30,21 +32,10 @@ func (c *Contract) RegisterMigration(ctx contractapi.TransactionContextInterface
 		return fmt.Errorf("failed to marshal migration: %w", err)
 	}
 
-	key := makeKey("migration", record.ID)
+	key := keys.MakeKey(keys.ObjectMigration, record.ID)
 	if err := ctx.GetStub().PutState(key, data); err != nil {
 		return fmt.Errorf("failed to store migration: %w", err)
 	}
 
 	return nil
-}
-
-func makeKey(parts ...string) string {
-	result := ""
-	for i, part := range parts {
-		if i > 0 {
-			result += "~"
-		}
-		result += part
-	}
-	return result
 }
