@@ -19,3 +19,12 @@ type IssueCredentialRequest struct {
 type VerifyIdentityRequest struct {
 	IdentityID string `json:"identityId" validate:"required"`
 }
+
+type RegisterMigrationRequest struct {
+	ID            string `json:"id" validate:"required"`
+	IdentityDID   string `json:"identityDid" validate:"required"`
+	SourceCountry string `json:"sourceCountry" validate:"required"`
+	TargetCountry string `json:"targetCountry" validate:"required"`
+	Version       string `json:"version" validate:"required"`
+	Description   string `json:"description"`
+}

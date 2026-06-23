@@ -18,6 +18,7 @@ import (
 )
 
 type Services struct {
+	Migration    *service.MigrationService
 	Identity     *service.IdentityService
 	Credential   *service.CredentialService
 	Verification *service.VerificationService
@@ -94,6 +95,7 @@ func Bootstrap(ctx context.Context, opts Options) (*Services, error) {
 	cache := repository.NewRedisCache(redisClient)
 	cachedIdentity := repository.NewCachedIdentityRepository(fabricIdentity, cache, cfg.CacheTTL)
 	fabricCredential := repository.NewFabricCredentialRepository(contract)
+	fabricMigration := repository.NewFabricMigrationRepository(contract)
 
 	metricsReg := metrics.NewRegistry()
 
@@ -105,6 +107,7 @@ func Bootstrap(ctx context.Context, opts Options) (*Services, error) {
 
 	identitySvc := service.NewIdentityService(cachedIdentity)
 	credentialSvc := service.NewCredentialService(fabricCredential)
+	migrationSvc := service.NewMigrationService(fabricMigration)
 	verificationSvc := service.NewVerificationService(
 		identitySvc,
 		sanctionsChecker,
@@ -118,6 +121,7 @@ func Bootstrap(ctx context.Context, opts Options) (*Services, error) {
 	}
 
 	return &Services{
+		Migration:    migrationSvc,
 		Identity:     identitySvc,
 		Credential:   credentialSvc,
 		Verification: verificationSvc,

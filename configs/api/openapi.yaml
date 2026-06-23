@@ -128,3 +128,19 @@ components:
           type: integer
         nationality:
           type: string
+    RegisterMigrationRequest:
+      type: object
+      required: [id, identityDid, sourceCountry, targetCountry, version]
+      properties:
+        id:
+          type: string
+        identityDid:
+          type: string
+        sourceCountry:
+          type: string
+        targetCountry:
+          type: string
+        version:
+          type: string
+        description:
+          type: string

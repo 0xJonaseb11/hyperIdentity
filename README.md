@@ -233,6 +233,7 @@ curl -X POST http://localhost:8080/api/v1/verifications \
 | `make lint` | golangci-lint |
 | `make fmt` | gofmt + go mod tidy |
 | `make clean` | Remove `bin/` and coverage files |
+| `make check-docker` | Verify Docker CLI and daemon |
 | `make setup` | Start Fabric test-network |
 | `make teardown` | Stop Fabric test-network |
 | `make deploy` | Deploy chaincode |
@@ -305,6 +306,24 @@ make integration-test
 ```
 
 Tests use the `fabric_integration` build tag and skip gracefully when Fabric is unreachable.
+
+## Troubleshooting Docker
+
+`make docker-up`, `make setup`, and other Docker targets run `make check-docker` first.
+
+| Error | Fix |
+|-------|-----|
+| `docker: No such file or directory` | Install [Docker Desktop](https://docs.docker.com/desktop/). On macOS, open Docker Desktop once so the CLI is linked. |
+| `docker daemon is not running` | Start Docker Desktop and wait until the whale icon is steady. |
+| `docker compose is not available` | Update Docker Desktop to a version with the Compose V2 plugin. |
+
+Verify manually:
+
+```bash
+make check-docker
+docker --version
+docker compose version
+```
 
 ## Roadmap (not yet implemented)
 
