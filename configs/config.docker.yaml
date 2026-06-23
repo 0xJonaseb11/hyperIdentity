@@ -8,6 +8,8 @@ sanctions_enabled: false
 sanctions_cache_ttl: 24h
 metrics_enabled: true
 metrics_port: 9090
+ipfs_api_url: http://host.docker.internal:5001
+ipfs_enabled: false
 api_key: ""
 rate_limit_rps: 100
 

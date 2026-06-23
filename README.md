@@ -53,11 +53,13 @@ Cross-border digital identity and credential verification platform built on Hype
 | GET | `/api/v1/credentials/{id}` | Get credential |
 | POST | `/api/v1/credentials` | Issue credential |
 | POST | `/api/v1/verifications` | Verify identity (+ sanctions when enabled) |
+| POST | `/api/v1/documents` | Store document on IPFS (when `ipfs_enabled`) |
 
 - Optional Bearer / `X-API-Key` authentication (`api_key` in config)
 - Per-IP rate limiting (`rate_limit_rps`, default 100)
 - Sanctions oracle: `POST {sanctions_api_url}/v1/check` with 24h Redis cache (`sanctions_enabled`)
 - Prometheus: `GET http://localhost:9090/metrics` when `metrics_enabled: true`
+- IPFS documents: `POST /api/v1/documents` returns `documentHash` + `ipfsCid` when `ipfs_enabled`
 - OpenAPI 3.0 spec: `configs/api/openapi.yaml`
 
 ### Infrastructure
@@ -264,6 +266,8 @@ curl -X POST http://localhost:8080/api/v1/verifications \
 | `SANCTIONS_ENABLED` | `false` in local config | Enable sanctions screening on verify |
 | `METRICS_ENABLED` | `true` in local config | Expose Prometheus metrics server |
 | `METRICS_PORT` | `9090` | Metrics listen port |
+| `IPFS_API_URL` | `http://127.0.0.1:5001` | IPFS HTTP API |
+| `IPFS_ENABLED` | `false` | Enable document upload endpoint |
 | `FABRIC_MSP_ID` | `Org1MSP` | Fabric MSP ID |
 | `FABRIC_CHANNEL_NAME` | `hyperidentity-channel` | Fabric channel |
 | `FABRIC_CONTRACT_NAME` | `hyperidentity` | Chaincode name |
@@ -304,7 +308,6 @@ Tests use the `fabric_integration` build tag and skip gracefully when Fabric is 
 
 ## Roadmap (not yet implemented)
 
-- IPFS document storage for large credentials
 - Full migration contract workflows
 - Production-grade multi-org endorsement policies
 - GitHub Actions CI (`ci/lint` branch)

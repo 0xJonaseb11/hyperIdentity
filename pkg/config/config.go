@@ -34,6 +34,8 @@ type Config struct {
 	SanctionsCacheTTL time.Duration `yaml:"sanctions_cache_ttl"`
 	MetricsEnabled    bool          `yaml:"metrics_enabled"`
 	MetricsPort       int           `yaml:"metrics_port" validate:"omitempty,min=1024,max=65535"`
+	IPFSAPIURL        string        `yaml:"ipfs_api_url" validate:"omitempty,url"`
+	IPFSEnabled       bool          `yaml:"ipfs_enabled"`
 	APIKey          string        `yaml:"api_key"`
 	RateLimitRPS    float64       `yaml:"rate_limit_rps"`
 	Fabric          FabricConfig  `yaml:"fabric" validate:"required"`
@@ -68,6 +70,9 @@ func Load(path string) (*Config, error) {
 	}
 	if cfg.MetricsEnabled && cfg.MetricsPort == 0 {
 		cfg.MetricsPort = 9090
+	}
+	if cfg.IPFSAPIURL == "" {
+		cfg.IPFSAPIURL = "http://127.0.0.1:5001"
 	}
 
 	validate := validator.New()
@@ -126,5 +131,11 @@ func applyEnvOverrides(cfg *Config) {
 		if _, err := fmt.Sscanf(v, "%d", &port); err == nil {
 			cfg.MetricsPort = port
 		}
+	}
+	if v := os.Getenv("IPFS_API_URL"); v != "" {
+		cfg.IPFSAPIURL = v
+	}
+	if v := os.Getenv("IPFS_ENABLED"); v == "true" {
+		cfg.IPFSEnabled = true
 	}
 }

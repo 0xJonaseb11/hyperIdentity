@@ -34,6 +34,11 @@ func NewRouter(services *clientapp.Services) *Router {
 	verificationHandler := handler.NewVerificationHandler(services.Verification)
 	mux.HandleFunc("POST /api/v1/verifications", verificationHandler.Verify)
 
+	if services.Document != nil {
+		documentHandler := handler.NewDocumentHandler(services.Document)
+		mux.HandleFunc("POST /api/v1/documents", documentHandler.Store)
+	}
+
 	return &Router{mux: mux}
 }
 

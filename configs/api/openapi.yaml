@@ -83,6 +83,33 @@ paths:
                         type: integer
                       countryCode:
                         type: string
+  /api/v1/documents:
+    post:
+      summary: Store document on IPFS
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+      responses:
+        "201":
+          description: Document stored
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      documentHash:
+                        type: string
+                      ipfsCid:
+                        type: string
+                      size:
+                        type: integer
 components:
   schemas:
     IssueIdentityRequest:
