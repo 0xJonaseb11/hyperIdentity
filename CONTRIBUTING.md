@@ -13,10 +13,10 @@ git checkout main
 git pull origin main
 ```
 
-2. Create a branch from `main`:
+2. Create a branch from `main` (short, one word after the prefix):
 
 ```bash
-git checkout -b feat/your-feature-name
+git checkout -b feat/sanctions
 ```
 
 3. Commit with prefixed messages (see below) and push the branch:
@@ -35,17 +35,25 @@ gh pr create --title "your title" --body "summary and test plan"
 
 ### Branch naming
 
-| Type | Prefix | Example |
-|------|--------|---------|
-| Feature | `feat/` | `feat/sanctions-oracle` |
-| Bug fix | `fix/` | `fix/did-validation` |
-| Update / enhancement | `update/` | `update/api-timeouts` |
-| Refactor / revamp | `refactor/` | `refactor/client-bootstrap` |
-| Chore | `chore/` | `chore/contributing-docs` |
-| CI / automation | `ci/` | `ci/golangci-workflow` |
-| Documentation | `docs/` | `docs/deployment-guide` |
+Use `prefix/word`: one lowercase word after the prefix. Keep names short.
 
-Use lowercase and hyphens. Keep branches focused on one logical change.
+| Type | Prefix | Good | Avoid |
+|------|--------|------|-------|
+| Feature | `feat/` | `feat/sanctions` | `feat/sanctions-oracle-integration` |
+| Bug fix | `fix/` | `fix/did` | `fix/did-validation-edge-case` |
+| Update | `update/` | `update/timeouts` | `update/api-timeout-config` |
+| Refactor | `refactor/` | `refactor/bootstrap` | `refactor/client-bootstrap-wiring` |
+| Chore | `chore/` | `chore/contrib` | `chore/contributing-branch-policy` |
+| CI | `ci/` | `ci/lint` | `ci/golangci-github-workflow` |
+| Docs | `docs/` | `docs/deploy` | `docs/deployment-guide-update` |
+
+If the natural name is more than one word, pick the most important word or abbreviate:
+
+- `sanctions oracle` → `feat/sanc`
+- `golangci workflow` → `ci/lint`
+- `contributing docs` → `chore/contrib`
+
+One branch, one logical change.
 
 ## Development setup
 
