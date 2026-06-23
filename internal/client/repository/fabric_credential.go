@@ -31,20 +31,24 @@ func (r *FabricCredentialRepository) Get(ctx context.Context, id string) (*crede
 	return &item, nil
 }
 
-func (r *FabricCredentialRepository) Save(ctx context.Context, item *credential.Credential) error {
+func (r *FabricCredentialRepository) Issue(ctx context.Context, item *credential.Credential) (*credential.Credential, error) {
 	if item == nil {
-		return fmt.Errorf("credential is nil")
+		return nil, fmt.Errorf("credential is nil")
+	}
+
+	if err := item.Validate(); err != nil {
+		return nil, fmt.Errorf("validation failed: %w", err)
 	}
 
 	payload, err := json.Marshal(item)
 	if err != nil {
-		return fmt.Errorf("failed to marshal credential: %w", err)
+		return nil, fmt.Errorf("failed to marshal credential: %w", err)
 	}
 
 	_, err = r.contract.SubmitTransaction(ctx, "IssueCredential", string(payload))
 	if err != nil {
-		return fmt.Errorf("failed to submit IssueCredential: %w", err)
+		return nil, fmt.Errorf("failed to submit IssueCredential: %w", err)
 	}
 
-	return nil
+	return r.Get(ctx, item.ID)
 }

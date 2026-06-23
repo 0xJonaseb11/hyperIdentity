@@ -1,13 +1,60 @@
 package handler
 
-import "net/http"
+import (
+	"net/http"
+	"time"
 
-type CredentialHandler struct{}
+	"github.com/0xJonaseb11/hyperIdentity/internal/api/dto"
+	"github.com/0xJonaseb11/hyperIdentity/internal/chaincode/credential"
+	"github.com/0xJonaseb11/hyperIdentity/internal/client/service"
+)
 
-func NewCredentialHandler() *CredentialHandler {
-	return &CredentialHandler{}
+type CredentialHandler struct {
+	service *service.CredentialService
 }
 
-func (h *CredentialHandler) NotImplemented(w http.ResponseWriter, _ *http.Request) {
-	http.Error(w, "not implemented", http.StatusNotImplemented)
+func NewCredentialHandler(svc *service.CredentialService) *CredentialHandler {
+	return &CredentialHandler{service: svc}
+}
+
+func (h *CredentialHandler) Get(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	if id == "" {
+		writeError(w, http.StatusBadRequest, errMissingID)
+		return
+	}
+
+	item, err := h.service.Get(r.Context(), id)
+	if err != nil {
+		writeError(w, http.StatusNotFound, err)
+		return
+	}
+
+	writeJSON(w, http.StatusOK, dto.APIResponse{Data: item})
+}
+
+func (h *CredentialHandler) Issue(w http.ResponseWriter, r *http.Request) {
+	var req dto.IssueCredentialRequest
+	if err := decodeJSON(r, &req); err != nil {
+		writeError(w, http.StatusBadRequest, err)
+		return
+	}
+
+	item := &credential.Credential{
+		ID:           req.ID,
+		HolderDID:    req.HolderDID,
+		IssuerDID:    req.IssuerDID,
+		Type:         req.Type,
+		Status:       "ACTIVE",
+		IssuedAt:     time.Now().Unix(),
+		DocumentHash: req.DocumentHash,
+	}
+
+	issued, err := h.service.Issue(r.Context(), item)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err)
+		return
+	}
+
+	writeJSON(w, http.StatusCreated, dto.APIResponse{Data: issued})
 }
