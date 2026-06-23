@@ -11,8 +11,9 @@ Cross-border digital identity and credential verification platform built on Hype
 | 2 | Fabric Gateway client, repositories, Redis cache | Done |
 | 3 | REST API v1, auth, rate limiting, OpenAPI | Done |
 | 4 | Docker stack, scripts, integration tests, Kubernetes | Done |
+| 5 | Sanctions oracle, Prometheus metrics, benchmarks | Done |
 
-**Version:** 0.4.0 (see [CHANGELOG.md](CHANGELOG.md))
+**Version:** 0.5.0 (see [CHANGELOG.md](CHANGELOG.md))
 
 ## Features supported now
 
@@ -37,6 +38,8 @@ Cross-border digital identity and credential verification platform built on Hype
 - Fabric Gateway connection (TLS + X.509 identity)
 - Fabric-backed identity and credential repositories
 - Redis read-through cache for identity lookups (5-minute TTL, configurable)
+- Sanctions oracle client with 24h Redis cache
+- Prometheus metrics registry (injected, no globals)
 - Bootstrap wiring: config → Redis → gateway → services
 
 ### REST API v1
@@ -49,10 +52,12 @@ Cross-border digital identity and credential verification platform built on Hype
 | POST | `/api/v1/identities` | Issue identity |
 | GET | `/api/v1/credentials/{id}` | Get credential |
 | POST | `/api/v1/credentials` | Issue credential |
-| POST | `/api/v1/verifications` | Verify identity status |
+| POST | `/api/v1/verifications` | Verify identity (+ sanctions when enabled) |
 
 - Optional Bearer / `X-API-Key` authentication (`api_key` in config)
 - Per-IP rate limiting (`rate_limit_rps`, default 100)
+- Sanctions oracle: `POST {sanctions_api_url}/v1/check` with 24h Redis cache (`sanctions_enabled`)
+- Prometheus: `GET http://localhost:9090/metrics` when `metrics_enabled: true`
 - OpenAPI 3.0 spec: `configs/api/openapi.yaml`
 
 ### Infrastructure
@@ -222,6 +227,7 @@ curl -X POST http://localhost:8080/api/v1/verifications \
 | `make build` | Build all binaries |
 | `make test` | Unit tests with coverage |
 | `make integration-test` | Fabric integration tests |
+| `make bench` | Go benchmarks |
 | `make lint` | golangci-lint |
 | `make fmt` | gofmt + go mod tidy |
 | `make clean` | Remove `bin/` and coverage files |
@@ -254,6 +260,10 @@ curl -X POST http://localhost:8080/api/v1/verifications \
 | `PORT` | `8080` | API listen port |
 | `API_KEY` | optional | Bearer or `X-API-Key` for protected routes |
 | `REDIS_ADDR` | `localhost:6379` | Redis address |
+| `SANCTIONS_API_KEY` | optional | Bearer token for sanctions oracle |
+| `SANCTIONS_ENABLED` | `false` in local config | Enable sanctions screening on verify |
+| `METRICS_ENABLED` | `true` in local config | Expose Prometheus metrics server |
+| `METRICS_PORT` | `9090` | Metrics listen port |
 | `FABRIC_MSP_ID` | `Org1MSP` | Fabric MSP ID |
 | `FABRIC_CHANNEL_NAME` | `hyperidentity-channel` | Fabric channel |
 | `FABRIC_CONTRACT_NAME` | `hyperidentity` | Chaincode name |
@@ -294,12 +304,10 @@ Tests use the `fabric_integration` build tag and skip gracefully when Fabric is 
 
 ## Roadmap (not yet implemented)
 
-- Sanctions oracle integration with 24-hour cache
 - IPFS document storage for large credentials
 - Full migration contract workflows
-- Prometheus metrics endpoint
 - Production-grade multi-org endorsement policies
-- Benchmark suite in `test/benchmark/`
+- GitHub Actions CI (`ci/lint` branch)
 
 ## Contributing
 

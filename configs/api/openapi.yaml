@@ -65,6 +65,24 @@ paths:
       responses:
         "200":
           description: Verification result
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      identityId:
+                        type: string
+                      verified:
+                        type: boolean
+                      sanctionsClear:
+                        type: boolean
+                      checkedAt:
+                        type: integer
+                      countryCode:
+                        type: string
 components:
   schemas:
     IssueIdentityRequest:

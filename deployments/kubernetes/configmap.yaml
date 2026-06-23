@@ -10,6 +10,10 @@ data:
     max_connections: 100
     timeout: 30s
     sanctions_api_url: https://api.sanctions.example.com
+    sanctions_enabled: false
+    sanctions_cache_ttl: 24h
+    metrics_enabled: true
+    metrics_port: 9090
     api_key: ""
     rate_limit_rps: 100
     fabric:
