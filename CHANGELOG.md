@@ -4,6 +4,10 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Changed
+
+- Contributing guide: branch-based workflow and PR policy (no direct pushes to `main`)
+
 ## [0.4.0] - 2026-06-24
 
 ### Added
