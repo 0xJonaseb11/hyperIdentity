@@ -1,4 +1,4 @@
-.PHONY: help build test test-unit integration-test bench lint fmt clean \
+.PHONY: help build test test-unit integration-test bench lint fmt clean check-docker \
 	setup teardown deploy wait-fabric \
 	docker-up docker-up-api docker-down docker-dev docker-build \
 	k8s-apply
@@ -17,6 +17,7 @@ help:
 	@echo "  lint              Run golangci-lint"
 	@echo "  fmt               Format code and tidy modules"
 	@echo "  clean             Remove build artifacts and coverage output"
+	@echo "  check-docker      Verify docker and compose are available"
 	@echo "  setup             Start Fabric test-network and create channel"
 	@echo "  teardown          Tear down Fabric test-network"
 	@echo "  deploy            Deploy chaincode with PDC config"
@@ -53,7 +54,11 @@ fmt:
 clean:
 	rm -rf bin coverage.out coverage.html
 
-setup:
+check-docker:
+	@chmod +x scripts/check-docker.sh
+	@./scripts/check-docker.sh
+
+setup: check-docker
 	./scripts/setup.sh
 
 teardown:
