@@ -7,34 +7,25 @@ import (
 	"time"
 
 	clientapp "github.com/0xJonaseb11/hyperIdentity/internal/client/app"
-	"github.com/0xJonaseb11/hyperIdentity/pkg/config"
 )
 
 type Server struct {
-	cfg      *config.Config
-	services *clientapp.Services
-	server   *http.Server
+	cfg           *clientapp.Services
+	services      *clientapp.Services
+	server        *http.Server
+	metricsServer *http.Server
 }
 
 func NewServer(ctx context.Context, cfgPath string) (*Server, error) {
-	if cfgPath == "" {
-		cfgPath = "configs/config.yaml"
-	}
-
-	cfg, err := config.Load(cfgPath)
-	if err != nil {
-		return nil, fmt.Errorf("failed to load config: %w", err)
-	}
-
 	services, err := clientapp.Bootstrap(ctx, clientapp.Options{ConfigPath: cfgPath})
 	if err != nil {
 		return nil, err
 	}
 
 	router := NewRouter(services)
-	handler := router.Handler(cfg)
+	handler := router.Handler(services.Config, services.Metrics)
 
-	port := cfg.Port
+	port := services.Config.Port
 	if port == 0 {
 		port = 8080
 	}
@@ -43,15 +34,17 @@ func NewServer(ctx context.Context, cfgPath string) (*Server, error) {
 		Addr:              fmt.Sprintf("0.0.0.0:%d", port),
 		Handler:           handler,
 		ReadHeaderTimeout: 10 * time.Second,
-		ReadTimeout:       cfg.Timeout,
-		WriteTimeout:      cfg.Timeout,
+		ReadTimeout:       services.Config.Timeout,
+		WriteTimeout:      services.Config.Timeout,
 		IdleTimeout:       60 * time.Second,
 	}
 
+	metricsServer := services.StartMetricsServer(ctx)
+
 	return &Server{
-		cfg:      cfg,
-		services: services,
-		server:   httpServer,
+		services:      services,
+		server:        httpServer,
+		metricsServer: metricsServer,
 	}, nil
 }
 
@@ -60,6 +53,9 @@ func (s *Server) ListenAndServe() error {
 }
 
 func (s *Server) Shutdown(ctx context.Context) error {
+	if s.metricsServer != nil {
+		_ = s.metricsServer.Shutdown(ctx)
+	}
 	if err := s.server.Shutdown(ctx); err != nil {
 		return err
 	}

@@ -6,6 +6,7 @@ import (
 	"github.com/0xJonaseb11/hyperIdentity/internal/api/handler"
 	"github.com/0xJonaseb11/hyperIdentity/internal/api/middleware"
 	clientapp "github.com/0xJonaseb11/hyperIdentity/internal/client/app"
+	"github.com/0xJonaseb11/hyperIdentity/internal/pkg/metrics"
 	"github.com/0xJonaseb11/hyperIdentity/pkg/config"
 )
 
@@ -36,9 +37,10 @@ func NewRouter(services *clientapp.Services) *Router {
 	return &Router{mux: mux}
 }
 
-func (r *Router) Handler(cfg *config.Config) http.Handler {
+func (r *Router) Handler(cfg *config.Config, metricsReg *metrics.Registry) http.Handler {
 	limiter := middleware.NewRateLimiter(cfg.RateLimitRPS)
 	chain := middleware.Logging(r.mux)
+	chain = middleware.Metrics(metricsReg)(chain)
 	chain = limiter.Handler(chain)
 	chain = middleware.Auth(cfg.APIKey)(chain)
 	return chain
