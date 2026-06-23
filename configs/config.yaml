@@ -4,6 +4,8 @@ cache_ttl: 5m
 max_connections: 100
 timeout: 30s
 sanctions_api_url: https://api.sanctions.example.com
+api_key: ""
+rate_limit_rps: 100
 
 fabric:
   msp_id: Org1MSP
