@@ -1,0 +1,92 @@
+package config
+
+import (
+	"fmt"
+	"os"
+	"time"
+
+	"github.com/go-playground/validator/v10"
+	"gopkg.in/yaml.v3"
+)
+
+type FabricConfig struct {
+	MSPID         string `yaml:"msp_id" validate:"required"`
+	CertPath      string `yaml:"cert_path" validate:"required"`
+	KeyPath       string `yaml:"key_path" validate:"required"`
+	TLSCertPath   string `yaml:"tls_cert_path" validate:"required"`
+	PeerEndpoint  string `yaml:"peer_endpoint" validate:"required"`
+	GatewayPeer   string `yaml:"gateway_peer" validate:"required"`
+	ChannelName   string `yaml:"channel_name" validate:"required"`
+	ContractName  string `yaml:"contract_name" validate:"required"`
+}
+
+type Config struct {
+	Port            int           `yaml:"port" validate:"required,min=1024,max=65535"`
+	RedisURL        string        `yaml:"redis_url" validate:"required"`
+	CacheTTL        time.Duration `yaml:"cache_ttl" validate:"required"`
+	MaxConnections  int           `yaml:"max_connections" validate:"min=10"`
+	Timeout         time.Duration `yaml:"timeout" validate:"required"`
+	SanctionsAPIURL string        `yaml:"sanctions_api_url" validate:"required,url"`
+	Fabric          FabricConfig  `yaml:"fabric" validate:"required"`
+}
+
+func Load(path string) (*Config, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, fmt.Errorf("failed to read config %s: %w", path, err)
+	}
+
+	var cfg Config
+	if err := yaml.Unmarshal(data, &cfg); err != nil {
+		return nil, fmt.Errorf("failed to parse config: %w", err)
+	}
+
+	applyEnvOverrides(&cfg)
+
+	validate := validator.New()
+	if err := validate.Struct(&cfg); err != nil {
+		return nil, fmt.Errorf("invalid config: %w", err)
+	}
+
+	if cfg.MaxConnections < 10 {
+		cfg.MaxConnections = 10
+	}
+
+	return &cfg, nil
+}
+
+func applyEnvOverrides(cfg *Config) {
+	if v := os.Getenv("API_PORT"); v != "" {
+		var port int
+		if _, err := fmt.Sscanf(v, "%d", &port); err == nil {
+			cfg.Port = port
+		}
+	}
+	if v := os.Getenv("REDIS_ADDR"); v != "" {
+		cfg.RedisURL = "redis://" + v
+	}
+	if v := os.Getenv("FABRIC_MSP_ID"); v != "" {
+		cfg.Fabric.MSPID = v
+	}
+	if v := os.Getenv("FABRIC_CHANNEL_NAME"); v != "" {
+		cfg.Fabric.ChannelName = v
+	}
+	if v := os.Getenv("FABRIC_CONTRACT_NAME"); v != "" {
+		cfg.Fabric.ContractName = v
+	}
+	if v := os.Getenv("FABRIC_CERT_PATH"); v != "" {
+		cfg.Fabric.CertPath = v
+	}
+	if v := os.Getenv("FABRIC_KEY_PATH"); v != "" {
+		cfg.Fabric.KeyPath = v
+	}
+	if v := os.Getenv("FABRIC_TLS_CERT_PATH"); v != "" {
+		cfg.Fabric.TLSCertPath = v
+	}
+	if v := os.Getenv("FABRIC_PEER_ENDPOINT"); v != "" {
+		cfg.Fabric.PeerEndpoint = v
+	}
+	if v := os.Getenv("FABRIC_GATEWAY_PEER"); v != "" {
+		cfg.Fabric.GatewayPeer = v
+	}
+}

@@ -7,6 +7,10 @@ sanctions_api_url: https://api.sanctions.example.com
 
 fabric:
   msp_id: Org1MSP
-  crypto_path: ./crypto
+  cert_path: ./fabric-samples/test-network/organizations/peerOrganizations/org1.example.com/users/User1@org1.example.com/msp/signcerts/cert.pem
+  key_path: ./fabric-samples/test-network/organizations/peerOrganizations/org1.example.com/users/User1@org1.example.com/msp/keystore
+  tls_cert_path: ./fabric-samples/test-network/organizations/peerOrganizations/org1.example.com/peers/peer0.org1.example.com/tls/ca.crt
+  peer_endpoint: localhost:7051
+  gateway_peer: peer0.org1.example.com
   channel_name: hyperidentity-channel
   contract_name: hyperidentity
