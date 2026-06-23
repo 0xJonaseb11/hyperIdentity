@@ -11,7 +11,7 @@ type RedisCache struct {
 	set func(ctx context.Context, key string, value []byte, ttl time.Duration) error
 }
 
-func NewRedisCache(
+func NewRedisCacheFuncs(
 	getFn func(ctx context.Context, key string) ([]byte, error),
 	setFn func(ctx context.Context, key string, value []byte, ttl time.Duration) error,
 ) *RedisCache {
