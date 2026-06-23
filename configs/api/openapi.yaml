@@ -83,42 +83,33 @@ paths:
                         type: integer
                       countryCode:
                         type: string
-  /api/v1/migrations:
+  /api/v1/documents:
     post:
-      summary: Register cross-border migration
+      summary: Store document on IPFS
       requestBody:
         required: true
         content:
-          application/json:
+          application/octet-stream:
             schema:
-              $ref: "#/components/schemas/RegisterMigrationRequest"
+              type: string
+              format: binary
       responses:
         "201":
-          description: Migration registered
-  /api/v1/migrations/{id}:
-    get:
-      summary: Get migration
-      parameters:
-        - in: path
-          name: id
-          required: true
-          schema:
-            type: string
-      responses:
-        "200":
-          description: Migration found
-  /api/v1/migrations/{id}/apply:
-    post:
-      summary: Apply migration
-      parameters:
-        - in: path
-          name: id
-          required: true
-          schema:
-            type: string
-      responses:
-        "200":
-          description: Migration applied
+          description: Document stored
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      documentHash:
+                        type: string
+                      ipfsCid:
+                        type: string
+                      size:
+                        type: integer
 components:
   schemas:
     IssueIdentityRequest:

@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/0xJonaseb11/hyperIdentity/internal/client/gateway"
+	"github.com/0xJonaseb11/hyperIdentity/internal/client/ipfs"
 	"github.com/0xJonaseb11/hyperIdentity/internal/client/repository"
 	"github.com/0xJonaseb11/hyperIdentity/internal/client/sanctions"
 	"github.com/0xJonaseb11/hyperIdentity/internal/client/service"
@@ -21,6 +22,7 @@ type Services struct {
 	Identity     *service.IdentityService
 	Credential   *service.CredentialService
 	Verification *service.VerificationService
+	Document     *service.DocumentService
 	Gateway      *gateway.Client
 	Redis        *redis.Client
 	Metrics      *metrics.Registry
@@ -113,11 +115,17 @@ func Bootstrap(ctx context.Context, opts Options) (*Services, error) {
 		metricsReg,
 	)
 
+	var documentSvc *service.DocumentService
+	if cfg.IPFSEnabled {
+		documentSvc = service.NewDocumentService(ipfs.NewHTTPStore(cfg.IPFSAPIURL, nil))
+	}
+
 	return &Services{
 		Migration:    migrationSvc,
 		Identity:     identitySvc,
 		Credential:   credentialSvc,
 		Verification: verificationSvc,
+		Document:     documentSvc,
 		Gateway:      gatewayClient,
 		Redis:        redisClient,
 		Metrics:      metricsReg,
