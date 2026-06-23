@@ -3,6 +3,8 @@ package config
 import (
 	"fmt"
 	"os"
+	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/go-playground/validator/v10"
@@ -10,14 +12,14 @@ import (
 )
 
 type FabricConfig struct {
-	MSPID         string `yaml:"msp_id" validate:"required"`
-	CertPath      string `yaml:"cert_path" validate:"required"`
-	KeyPath       string `yaml:"key_path" validate:"required"`
-	TLSCertPath   string `yaml:"tls_cert_path" validate:"required"`
-	PeerEndpoint  string `yaml:"peer_endpoint" validate:"required"`
-	GatewayPeer   string `yaml:"gateway_peer" validate:"required"`
-	ChannelName   string `yaml:"channel_name" validate:"required"`
-	ContractName  string `yaml:"contract_name" validate:"required"`
+	MSPID        string `yaml:"msp_id" validate:"required"`
+	CertPath     string `yaml:"cert_path" validate:"required"`
+	KeyPath      string `yaml:"key_path" validate:"required"`
+	TLSCertPath  string `yaml:"tls_cert_path" validate:"required"`
+	PeerEndpoint string `yaml:"peer_endpoint" validate:"required"`
+	GatewayPeer  string `yaml:"gateway_peer" validate:"required"`
+	ChannelName  string `yaml:"channel_name" validate:"required"`
+	ContractName string `yaml:"contract_name" validate:"required"`
 }
 
 type Config struct {
@@ -31,7 +33,12 @@ type Config struct {
 }
 
 func Load(path string) (*Config, error) {
-	data, err := os.ReadFile(path)
+	clean := filepath.Clean(path)
+	if strings.Contains(clean, "..") {
+		return nil, fmt.Errorf("invalid config path: %s", path)
+	}
+
+	data, err := os.ReadFile(clean)
 	if err != nil {
 		return nil, fmt.Errorf("failed to read config %s: %w", path, err)
 	}
