@@ -7,3 +7,9 @@ func WithContractName(name string) Option {
 		c.cfg.ContractName = name
 	}
 }
+
+func WithContract(contract Contract) Option {
+	return func(c *Client) {
+		c.contract = contract
+	}
+}

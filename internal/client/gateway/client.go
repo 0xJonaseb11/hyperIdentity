@@ -1,20 +1,78 @@
 package gateway
 
-import "context"
+import (
+	"context"
+	"fmt"
+
+	fabricclient "github.com/hyperledger/fabric-gateway/pkg/client"
+)
 
 type Config struct {
 	MSPID        string `yaml:"msp_id" validate:"required"`
-	CryptoPath   string `yaml:"crypto_path" validate:"required"`
 	ChannelName  string `yaml:"channel_name" validate:"required"`
 	ContractName string `yaml:"contract_name" validate:"required"`
 }
 
-type Client struct {
-	cfg Config
+type Contract interface {
+	EvaluateTransaction(ctx context.Context, name string, args ...string) ([]byte, error)
+	SubmitTransaction(ctx context.Context, name string, args ...string) ([]byte, error)
 }
 
-func NewClient(cfg Config, _ ...Option) (*Client, error) {
-	return &Client{cfg: cfg}, nil
+type gatewayContract struct {
+	contract *fabricclient.Contract
+}
+
+func (c *gatewayContract) EvaluateTransaction(ctx context.Context, name string, args ...string) ([]byte, error) {
+	result, err := c.contract.EvaluateTransaction(name, args...)
+	if err != nil {
+		return nil, fmt.Errorf("evaluate %s: %w", name, err)
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	return result, nil
+}
+
+func (c *gatewayContract) SubmitTransaction(ctx context.Context, name string, args ...string) ([]byte, error) {
+	result, err := c.contract.SubmitTransaction(name, args...)
+	if err != nil {
+		return nil, fmt.Errorf("submit %s: %w", name, err)
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	return result, nil
+}
+
+type Client struct {
+	gateway  *fabricclient.Gateway
+	contract Contract
+	cfg      Config
+}
+
+func NewClient(gw *fabricclient.Gateway, cfg Config, opts ...Option) (*Client, error) {
+	c := &Client{
+		gateway: gw,
+		cfg:     cfg,
+	}
+
+	for _, opt := range opts {
+		opt(c)
+	}
+
+	if c.contract == nil {
+		if gw == nil {
+			return nil, fmt.Errorf("gateway is nil")
+		}
+		network := gw.GetNetwork(cfg.ChannelName)
+		c.contract = &gatewayContract{contract: network.GetContract(cfg.ContractName)}
+	}
+
+	return c, nil
+}
+
+func (c *Client) Contract() Contract {
+	return c.contract
 }
 
 func (c *Client) MSPID() string {
@@ -25,6 +83,20 @@ func (c *Client) ChannelName() string {
 	return c.cfg.ChannelName
 }
 
+func (c *Client) Close() error {
+	if c.gateway == nil {
+		return nil
+	}
+	return c.gateway.Close()
+}
+
 func (c *Client) Ping(ctx context.Context) error {
-	return ctx.Err()
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	_, err := c.contract.EvaluateTransaction(ctx, "GetIdentity", "ping")
+	if err != nil {
+		return fmt.Errorf("gateway ping failed: %w", err)
+	}
+	return nil
 }
