@@ -4,9 +4,22 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-06-23
+
 ### Added
 
-- Identity chaincode: PII private data collection, composite status indexes, suspend lifecycle
+- Config loader with validation and environment overrides (`pkg/config`)
+- Fabric Gateway connection via TLS and X.509 identity (`pkg/fabric`)
+- Gateway contract client with mock support for testing
+- Fabric-backed identity and credential repositories
+- Redis read-through cache for identity lookups (5-minute TTL)
+- Client bootstrap wiring config, gateway, redis, and services
+
+### Changed
+
+- `configs/config.yaml` now includes Fabric peer TLS and keystore paths for test-network
+
+## [0.1.0] - 2026-06-23
 - Credential chaincode: batch issuance with Merkle root
 - CouchDB index definitions and Fabric collection config for identity PII
 - Chaincode unit tests with in-memory mock stub

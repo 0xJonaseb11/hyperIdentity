@@ -57,10 +57,23 @@ scripts/       Setup, deploy, and test helpers
 test/          Integration and benchmark tests
 ```
 
+### Run client (requires Fabric test-network + Redis)
+
+```bash
+make docker-up   # starts Redis
+./scripts/setup.sh
+CONFIG_PATH=configs/config.yaml go run cmd/client/main.go
+```
+
 ## Environment variables
 
 | Variable | Default | Description |
 |----------|---------|-------------|
+| `CONFIG_PATH` | `configs/config.yaml` | Application config file |
+| `FABRIC_CERT_PATH` | from config | Fabric user certificate |
+| `FABRIC_KEY_PATH` | from config | Fabric private key or keystore dir |
+| `FABRIC_TLS_CERT_PATH` | from config | Peer TLS CA certificate |
+| `FABRIC_PEER_ENDPOINT` | from config | gRPC peer endpoint |
 | `PORT` | `8080` | API listen port |
 | `REDIS_ADDR` | `localhost:6379` | Redis address |
 | `FABRIC_MSP_ID` | `Org1MSP` | Fabric MSP ID |
