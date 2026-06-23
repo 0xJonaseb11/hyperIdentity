@@ -33,6 +33,27 @@ gh pr create --title "your title" --body "summary and test plan"
 
 5. Merge via GitHub after review. Delete the branch when done.
 
+### One commit per pull request
+
+Each branch must contain exactly **one commit** before you push and open a PR.
+
+- One branch = one logical change = one commit = one PR
+- Do not stack multiple commits on the same branch
+- If work naturally splits into several changes, use separate branches (for example `feat/sanc`, then `feat/metrics`, then `update/readme`)
+- While developing, you may commit locally more than once; squash to a single commit before pushing:
+
+```bash
+git rebase -i main   # squash fixups into one commit (interactive — do locally)
+# or, if the branch has only your commits and is not pushed yet:
+git reset --soft main && git commit -m "[feat]: your single commit message"
+```
+
+Push only when the branch has one commit:
+
+```bash
+git push -u origin HEAD
+```
+
 ### Branch naming
 
 Use `prefix/word`: one lowercase word after the prefix. Keep names short.
@@ -53,7 +74,7 @@ If the natural name is more than one word, pick the most important word or abbre
 - `golangci workflow` → `ci/lint`
 - `contributing docs` → `chore/contrib`
 
-One branch, one logical change.
+One branch, one commit, one pull request.
 
 ## Development setup
 
@@ -105,6 +126,7 @@ Use short, prefixed messages:
 
 ## Pull request checklist
 
+- [ ] Branch has exactly one commit (squash before push if needed)
 - [ ] Branch is up to date with `main` (rebase or merge as needed)
 - [ ] `make fmt` passes
 - [ ] `make test` passes

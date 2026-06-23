@@ -6,7 +6,7 @@ All notable changes to this project are documented in this file.
 
 ### Changed
 
-- Contributing guide: branch-based workflow and PR policy (no direct pushes to `main`)
+- Contributing guide: one commit per branch/PR; split multi-part work across separate branches
 
 ## [0.4.0] - 2026-06-24
 
