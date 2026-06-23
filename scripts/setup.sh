@@ -24,5 +24,12 @@ pushd "${NETWORK_DIR}" >/dev/null
 ./network.sh up createChannel -c "${CHANNEL_NAME}" -ca
 popd >/dev/null
 
-echo "Network is up. Channel: ${CHANNEL_NAME}"
-echo "Next: package and deploy chaincode (${CC_NAME}) with scripts/deploy.sh"
+CRYPTO_DIR="${NETWORK_DIR}/organizations/peerOrganizations/org1.example.com/users/User1@org1.example.com/msp"
+if [ ! -f "${CRYPTO_DIR}/signcerts/cert.pem" ]; then
+  echo "expected fabric crypto material was not generated"
+  exit 1
+fi
+
+echo "Network is up on channel ${CHANNEL_NAME}"
+echo "Crypto material: ${CRYPTO_DIR}"
+echo "Next: ./scripts/deploy.sh"

@@ -15,6 +15,11 @@ if [ ! -f "${NETWORK_DIR}/network.sh" ]; then
   exit 1
 fi
 
+if [ ! -f "${COLLECTIONS_CFG}" ]; then
+  echo "collection config not found: ${COLLECTIONS_CFG}"
+  exit 1
+fi
+
 pushd "${NETWORK_DIR}" >/dev/null
 ./network.sh deployCC \
   -ccn "${CC_NAME}" \
@@ -26,4 +31,4 @@ pushd "${NETWORK_DIR}" >/dev/null
   -cccg "${COLLECTIONS_CFG}"
 popd >/dev/null
 
-echo "Deployed chaincode ${CC_NAME} on channel ${CHANNEL_NAME}"
+echo "Deployed chaincode ${CC_NAME} v${CC_VERSION} (seq ${CC_SEQUENCE}) on ${CHANNEL_NAME}"
