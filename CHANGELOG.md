@@ -4,6 +4,26 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-06-24
+
+### Added
+
+- Docker Compose stack: Redis always-on, API behind `api` profile with healthchecks
+- `configs/config.docker.yaml` for containerized API (host peer via `host.docker.internal`)
+- `.env.example` template for local development
+- `deployments/docker/docker-compose.dev.yaml` dev stack without profiles
+- `deployments/docker/Dockerfile.api` with wget-based healthcheck
+- Fabric scripts: `teardown.sh`, `wait-for-fabric.sh`, hardened `setup.sh` and `deploy.sh`
+- `scripts/test.sh` modes: `unit`, `integration`, `all`
+- Integration test harness in `test/fabric_integration/` (`fabric_integration` build tag)
+- Kubernetes manifests: API deployment with probes, Redis, ConfigMap, Services
+- Makefile targets: `setup`, `teardown`, `integration-test`, `docker-up-api`, `docker-dev`, `k8s-apply`
+
+### Changed
+
+- Integration tests moved from `test/integration/` to `test/fabric_integration/`
+- README expanded with project status, features, commands, and API examples
+
 ## [0.3.0] - 2026-06-23
 
 ### Added

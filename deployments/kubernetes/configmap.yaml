@@ -5,7 +5,19 @@ metadata:
 data:
   config.yaml: |
     port: 8080
-    redis_url: redis://redis:6379
+    redis_url: redis://hyperidentity-redis:6379
     cache_ttl: 5m
     max_connections: 100
     timeout: 30s
+    sanctions_api_url: https://api.sanctions.example.com
+    api_key: ""
+    rate_limit_rps: 100
+    fabric:
+      msp_id: Org1MSP
+      cert_path: /fabric-crypto/signcerts/cert.pem
+      key_path: /fabric-crypto/keystore
+      tls_cert_path: /fabric-crypto/tls/ca.crt
+      peer_endpoint: fabric-peer:7051
+      gateway_peer: peer0.org1.example.com
+      channel_name: hyperidentity-channel
+      contract_name: hyperidentity

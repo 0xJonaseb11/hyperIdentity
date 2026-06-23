@@ -1,14 +1,31 @@
-.PHONY: help build test lint fmt clean docker-up docker-down deploy
+.PHONY: help build test test-unit integration-test lint fmt clean \
+	setup teardown deploy wait-fabric \
+	docker-up docker-up-api docker-down docker-dev docker-build \
+	k8s-apply
+
+COMPOSE_FILE := deployments/docker/docker-compose.yaml
+COMPOSE_DEV  := deployments/docker/docker-compose.dev.yaml
+K8S_DIR      := deployments/kubernetes
 
 help:
 	@echo "Available targets:"
-	@echo "  build        Build all binaries"
-	@echo "  test         Run tests with coverage"
-	@echo "  lint         Run golangci-lint"
-	@echo "  fmt          Format code"
-	@echo "  docker-up    Start fabric network"
-	@echo "  docker-down  Stop fabric network"
-	@echo "  deploy       Deploy chaincode"
+	@echo "  build             Build chaincode, client, and API binaries"
+	@echo "  test              Run unit tests with coverage"
+	@echo "  test-unit         Alias for test"
+	@echo "  integration-test  Run Fabric integration tests (requires test-network)"
+	@echo "  lint              Run golangci-lint"
+	@echo "  fmt               Format code and tidy modules"
+	@echo "  clean             Remove build artifacts and coverage output"
+	@echo "  setup             Start Fabric test-network and create channel"
+	@echo "  teardown          Tear down Fabric test-network"
+	@echo "  deploy            Deploy chaincode with PDC config"
+	@echo "  wait-fabric       Wait until peer endpoint is reachable"
+	@echo "  docker-up         Start Redis (default compose stack)"
+	@echo "  docker-up-api     Start Redis + API (requires Fabric on host)"
+	@echo "  docker-down       Stop compose stack"
+	@echo "  docker-dev        Start dev stack (Redis + API, no profile)"
+	@echo "  docker-build      Build API Docker image"
+	@echo "  k8s-apply         Apply Kubernetes manifests"
 
 build:
 	@mkdir -p bin
@@ -16,9 +33,11 @@ build:
 	go build -o bin/client cmd/client/main.go
 	go build -o bin/api cmd/api/main.go
 
-test:
-	go test -race -coverprofile=coverage.out ./...
-	go tool cover -html=coverage.out -o coverage.html
+test test-unit:
+	./scripts/test.sh unit
+
+integration-test:
+	./scripts/test.sh integration
 
 lint:
 	golangci-lint run ./...
@@ -30,11 +49,32 @@ fmt:
 clean:
 	rm -rf bin coverage.out coverage.html
 
-docker-up:
-	docker compose -f deployments/docker/docker-compose.yaml up -d
+setup:
+	./scripts/setup.sh
 
-docker-down:
-	docker compose -f deployments/docker/docker-compose.yaml down
+teardown:
+	./scripts/teardown.sh
 
 deploy:
 	./scripts/deploy.sh
+
+wait-fabric:
+	./scripts/wait-for-fabric.sh
+
+docker-up:
+	docker compose -f $(COMPOSE_FILE) up -d
+
+docker-up-api:
+	docker compose -f $(COMPOSE_FILE) --profile api up -d --build
+
+docker-down:
+	docker compose -f $(COMPOSE_FILE) down
+
+docker-dev:
+	docker compose -f $(COMPOSE_DEV) up -d --build
+
+docker-build:
+	docker compose -f $(COMPOSE_FILE) build api
+
+k8s-apply:
+	kubectl apply -f $(K8S_DIR)/

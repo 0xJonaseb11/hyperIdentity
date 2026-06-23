@@ -2,106 +2,308 @@
 
 Cross-border digital identity and credential verification platform built on Hyperledger Fabric.
 
-## Overview
+## Project status
 
-HyperIdentity enables governments, professional bodies, banks, employers, and immigration authorities to issue, verify, and exchange identity credentials across jurisdictions with selective disclosure and private data collections for PII.
+| Phase | Scope | Status |
+|-------|-------|--------|
+| 0 | Foundation, scaffold, chaincode stubs | Done |
+| 1 | Chaincode core, PDC, batch issuance, CouchDB indexes | Done |
+| 2 | Fabric Gateway client, repositories, Redis cache | Done |
+| 3 | REST API v1, auth, rate limiting, OpenAPI | Done |
+| 4 | Docker stack, scripts, integration tests, Kubernetes | Done |
 
-## Architecture
+**Version:** 0.4.0 (see [CHANGELOG.md](CHANGELOG.md))
 
-- **Chaincode** (`cmd/chaincode`): Fabric smart contracts for identity, credential, and migration lifecycle
-- **Client** (`cmd/client`): Fabric Gateway client for off-chain services
-- **API** (`cmd/api`): HTTP REST gateway with health endpoints (scaffold)
+## Features supported now
 
-## Quick start
+### Chaincode (Hyperledger Fabric)
 
-### Prerequisites
+- **Identity contract**
+  - Issue identity with public state on ledger and PII in `identityPII` private data collection
+  - Get public identity, suspend identity, get PII (collection-scoped)
+  - Composite keys for status and issuing-country queries
+  - CouchDB rich-query indexes for identity fields
+- **Credential contract**
+  - Issue single credential
+  - Batch credential issuance with Merkle root
+  - Get credential by ID
+- **Migration contract** (scaffold for cross-border migration flows)
+- **Events** on identity and credential lifecycle operations
+- **Unit tests** with in-memory mock stub
 
-- Go 1.23+
-- Docker and Docker Compose
-- `golangci-lint` (optional, for lint target)
+### Client layer
 
-### Build
+- YAML config loader with validation and environment overrides
+- Fabric Gateway connection (TLS + X.509 identity)
+- Fabric-backed identity and credential repositories
+- Redis read-through cache for identity lookups (5-minute TTL, configurable)
+- Bootstrap wiring: config → Redis → gateway → services
 
-```bash
-make build
-```
-
-### Test
-
-```bash
-make test
-```
-
-### Run API locally
-
-```bash
-PORT=8080 go run cmd/api/main.go
-curl http://localhost:8080/health
-```
-
-### Docker (API + Redis)
-
-```bash
-make docker-up
-```
-
-## Project layout
-
-```
-cmd/           Application entrypoints
-internal/      Private application code
-pkg/           Shared libraries (fabric, redis, logger)
-configs/       Configuration files
-deployments/   Docker and Kubernetes manifests
-scripts/       Setup, deploy, and test helpers
-test/          Integration and benchmark tests
-```
-
-### Run API locally
-
-```bash
-make docker-up
-CONFIG_PATH=configs/config.yaml go run cmd/api/main.go
-curl http://localhost:8080/health
-curl http://localhost:8080/api/v1/identities/{did}
-```
-
-### API endpoints
+### REST API v1
 
 | Method | Path | Description |
 |--------|------|-------------|
-| GET | `/health` | Liveness |
-| GET | `/ready` | Readiness (checks Redis) |
+| GET | `/health` | Liveness probe |
+| GET | `/ready` | Readiness (Redis + Fabric connectivity) |
 | GET | `/api/v1/identities/{id}` | Get public identity |
 | POST | `/api/v1/identities` | Issue identity |
 | GET | `/api/v1/credentials/{id}` | Get credential |
 | POST | `/api/v1/credentials` | Issue credential |
 | POST | `/api/v1/verifications` | Verify identity status |
 
-OpenAPI spec: `configs/api/openapi.yaml`
+- Optional Bearer / `X-API-Key` authentication (`api_key` in config)
+- Per-IP rate limiting (`rate_limit_rps`, default 100)
+- OpenAPI 3.0 spec: `configs/api/openapi.yaml`
 
-### Run client (requires Fabric test-network + Redis)
+### Infrastructure
+
+- Docker Compose: Redis (always), API (optional `api` profile)
+- Docker dev stack without profiles
+- Kubernetes manifests: API deployment, Redis, ConfigMap, Services
+- Fabric test-network bootstrap, chaincode deploy, teardown scripts
+- Integration test harness (`fabric_integration` build tag)
+
+## Architecture
+
+```
+┌─────────────┐     ┌──────────────┐     ┌─────────────────────┐
+│  REST API   │────▶│ Client layer │────▶│ Hyperledger Fabric  │
+│  cmd/api    │     │ + Redis cache│     │ chaincode + PDC     │
+└─────────────┘     └──────────────┘     └─────────────────────┘
+```
+
+- **Chaincode** (`cmd/chaincode`): identity, credential, migration contracts
+- **Client** (`cmd/client`): Fabric Gateway client for off-chain services
+- **API** (`cmd/api`): HTTP gateway over client services
+
+## Prerequisites
+
+- Go 1.25+
+- Docker and Docker Compose
+- `golangci-lint` (optional, for `make lint`)
+- For Fabric integration: ~8 GB RAM, Docker resources for test-network
+
+Copy environment template:
 
 ```bash
-make docker-up   # starts Redis
-./scripts/setup.sh
+cp .env.example .env
+```
+
+## Quick start
+
+### 1. Build
+
+```bash
+make build
+```
+
+Binaries are written to `bin/chaincode`, `bin/client`, and `bin/api`.
+
+### 2. Unit tests
+
+```bash
+make test
+```
+
+### 3. Start Redis
+
+```bash
+make docker-up
+```
+
+### 4. Fabric test-network (local development)
+
+```bash
+make setup      # clone fabric-samples, start network, create channel
+make deploy     # deploy chaincode with PDC config
+make wait-fabric  # optional: wait for peer
+```
+
+### 5. Run API locally
+
+Requires Redis and a running Fabric network with deployed chaincode.
+
+```bash
+CONFIG_PATH=configs/config.yaml go run cmd/api/main.go
+```
+
+Or use the built binary:
+
+```bash
+CONFIG_PATH=configs/config.yaml ./bin/api
+```
+
+### 6. Run client
+
+```bash
 CONFIG_PATH=configs/config.yaml go run cmd/client/main.go
 ```
+
+## Docker
+
+### Redis only (default)
+
+```bash
+make docker-up
+```
+
+### Redis + API container
+
+Fabric must be running on the host (`make setup && make deploy`). The API container mounts crypto material and connects to the peer via `host.docker.internal`.
+
+```bash
+make docker-up-api
+```
+
+### Dev stack (no profile)
+
+```bash
+make docker-dev
+```
+
+### Stop containers
+
+```bash
+make docker-down
+```
+
+## Kubernetes
+
+Apply manifests (expects a built `hyperidentity/api:latest` image and reachable Fabric peer):
+
+```bash
+make k8s-apply
+```
+
+Manifests live under `deployments/kubernetes/`.
+
+## API examples
+
+Health:
+
+```bash
+curl http://localhost:8080/health
+curl http://localhost:8080/ready
+```
+
+With API key (when `api_key` is set in config):
+
+```bash
+export API_KEY=your-key
+curl -H "Authorization: Bearer $API_KEY" http://localhost:8080/api/v1/identities/did:hyperidentity:abc123
+```
+
+Issue identity:
+
+```bash
+curl -X POST http://localhost:8080/api/v1/identities \
+  -H "Content-Type: application/json" \
+  -d '{
+    "legalName": {"givenNames": ["Jane"], "familyName": "Doe"},
+    "birthDate": 631152000,
+    "nationality": "US",
+    "issuingCountry": "US"
+  }'
+```
+
+Verify identity:
+
+```bash
+curl -X POST http://localhost:8080/api/v1/verifications \
+  -H "Content-Type: application/json" \
+  -d '{"identityId": "did:hyperidentity:..."}'
+```
+
+## Make targets
+
+| Target | Description |
+|--------|-------------|
+| `make help` | List all targets |
+| `make build` | Build all binaries |
+| `make test` | Unit tests with coverage |
+| `make integration-test` | Fabric integration tests |
+| `make lint` | golangci-lint |
+| `make fmt` | gofmt + go mod tidy |
+| `make clean` | Remove `bin/` and coverage files |
+| `make setup` | Start Fabric test-network |
+| `make teardown` | Stop Fabric test-network |
+| `make deploy` | Deploy chaincode |
+| `make wait-fabric` | Wait for peer endpoint |
+| `make docker-up` | Start Redis |
+| `make docker-up-api` | Start Redis + API |
+| `make docker-down` | Stop compose stack |
+| `make docker-dev` | Dev compose stack |
+| `make docker-build` | Build API image |
+| `make k8s-apply` | Apply Kubernetes manifests |
+
+## Scripts
+
+| Script | Purpose |
+|--------|---------|
+| `scripts/setup.sh` | Clone fabric-samples, start test-network, create channel |
+| `scripts/deploy.sh` | Deploy chaincode with private data collection config |
+| `scripts/teardown.sh` | Tear down test-network |
+| `scripts/wait-for-fabric.sh` | Block until peer is reachable |
+| `scripts/test.sh [unit\|integration\|all]` | Run test suites |
 
 ## Environment variables
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `API_KEY` | optional | Bearer or `X-API-Key` for protected routes |
 | `CONFIG_PATH` | `configs/config.yaml` | Application config file |
-| `FABRIC_CERT_PATH` | from config | Fabric user certificate |
-| `FABRIC_KEY_PATH` | from config | Fabric private key or keystore dir |
-| `FABRIC_TLS_CERT_PATH` | from config | Peer TLS CA certificate |
-| `FABRIC_PEER_ENDPOINT` | from config | gRPC peer endpoint |
 | `PORT` | `8080` | API listen port |
+| `API_KEY` | optional | Bearer or `X-API-Key` for protected routes |
 | `REDIS_ADDR` | `localhost:6379` | Redis address |
 | `FABRIC_MSP_ID` | `Org1MSP` | Fabric MSP ID |
 | `FABRIC_CHANNEL_NAME` | `hyperidentity-channel` | Fabric channel |
+| `FABRIC_CONTRACT_NAME` | `hyperidentity` | Chaincode name |
+| `FABRIC_CERT_PATH` | from config | User certificate |
+| `FABRIC_KEY_PATH` | from config | Private key or keystore directory |
+| `FABRIC_TLS_CERT_PATH` | from config | Peer TLS CA certificate |
+| `FABRIC_PEER_ENDPOINT` | from config | gRPC peer endpoint |
+| `FABRIC_GATEWAY_PEER` | from config | Gateway peer hostname |
+
+See `.env.example` for a full local development template.
+
+## Project layout
+
+```
+cmd/              Application entrypoints (chaincode, client, api)
+internal/
+  chaincode/      Fabric smart contracts
+  client/         Gateway client, repositories, services
+  api/            HTTP handlers, middleware, router
+pkg/              Shared libraries (config, fabric, redis, logger)
+configs/          YAML config, OpenAPI, CouchDB indexes, PDC config
+deployments/      Docker and Kubernetes manifests
+scripts/          Setup, deploy, teardown, test helpers
+test/             Integration tests and benchmarks
+```
+
+## Integration tests
+
+Requires a running Fabric test-network with deployed chaincode:
+
+```bash
+make setup
+make deploy
+make integration-test
+```
+
+Tests use the `fabric_integration` build tag and skip gracefully when Fabric is unreachable.
+
+## Roadmap (not yet implemented)
+
+- Sanctions oracle integration with 24-hour cache
+- IPFS document storage for large credentials
+- Full migration contract workflows
+- Prometheus metrics endpoint
+- Production-grade multi-org endorsement policies
+- Benchmark suite in `test/benchmark/`
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
