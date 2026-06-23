@@ -20,10 +20,22 @@ const testDID = "did:hyperidentity:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 
 type identityRepoStub struct {
 	item *identity.Identity
+	pii  *identity.IdentityPII
 }
 
 func (s *identityRepoStub) Get(_ context.Context, _ string) (*identity.Identity, error) {
 	return s.item, nil
+}
+
+func (s *identityRepoStub) GetPII(_ context.Context, _ string) (*identity.IdentityPII, error) {
+	if s.pii != nil {
+		return s.pii, nil
+	}
+	return &identity.IdentityPII{
+		ID:        s.item.ID,
+		LegalName: identity.LegalName{GivenNames: []string{"Jane"}, FamilyName: "Doe"},
+		BirthDate: 631152000,
+	}, nil
 }
 
 func (s *identityRepoStub) Issue(_ context.Context, input *identity.IssueInput) (*identity.Identity, error) {
