@@ -2,53 +2,41 @@ package main
 
 import (
 	"context"
-	"fmt"
 	"log"
+	"log/slog"
 	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
 	"time"
 
-	"github.com/0xJonaseb11/hyperIdentity/internal/api/handler"
-	"github.com/0xJonaseb11/hyperIdentity/internal/api/middleware"
+	"github.com/0xJonaseb11/hyperIdentity/internal/api/app"
 )
 
 func main() {
-	port := os.Getenv("PORT")
-	if port == "" {
-		port = "8080"
-	}
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
 
-	mux := http.NewServeMux()
-	h := handler.NewHealthHandler()
-	mux.HandleFunc("GET /health", h.Health)
-	mux.HandleFunc("GET /ready", h.Ready)
+	configPath := os.Getenv("CONFIG_PATH")
 
-	server := &http.Server{
-		Addr:              fmt.Sprintf("0.0.0.0:%s", port),
-		Handler:           middleware.Logging(mux),
-		ReadHeaderTimeout: 10 * time.Second,
-		ReadTimeout:       10 * time.Second,
-		WriteTimeout:      10 * time.Second,
-		IdleTimeout:       60 * time.Second,
+	server, err := app.NewServer(ctx, configPath)
+	if err != nil {
+		log.Fatalf("api bootstrap failed: %v", err)
 	}
 
 	go func() {
-		log.Printf("api listening on %s", server.Addr)
+		slog.Info("api listening", "addr", server.Addr())
 		if err := server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 			log.Fatalf("server failed: %v", err)
 		}
 	}()
 
-	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
-	defer stop()
 	<-ctx.Done()
 
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
 	if err := server.Shutdown(shutdownCtx); err != nil {
-		log.Printf("shutdown error: %v", err)
+		slog.Error("shutdown error", "err", err)
 	}
 }

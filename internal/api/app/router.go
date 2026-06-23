@@ -1,0 +1,45 @@
+package app
+
+import (
+	"net/http"
+
+	"github.com/0xJonaseb11/hyperIdentity/internal/api/handler"
+	"github.com/0xJonaseb11/hyperIdentity/internal/api/middleware"
+	clientapp "github.com/0xJonaseb11/hyperIdentity/internal/client/app"
+	"github.com/0xJonaseb11/hyperIdentity/pkg/config"
+)
+
+type Router struct {
+	mux *http.ServeMux
+}
+
+func NewRouter(services *clientapp.Services) *Router {
+	mux := http.NewServeMux()
+
+	health := handler.NewHealthHandler(func(r *http.Request) error {
+		return services.Ready(r.Context())
+	})
+	mux.HandleFunc("GET /health", health.Health)
+	mux.HandleFunc("GET /ready", health.Ready)
+
+	identityHandler := handler.NewIdentityHandler(services.Identity)
+	mux.HandleFunc("GET /api/v1/identities/{id}", identityHandler.Get)
+	mux.HandleFunc("POST /api/v1/identities", identityHandler.Issue)
+
+	credentialHandler := handler.NewCredentialHandler(services.Credential)
+	mux.HandleFunc("GET /api/v1/credentials/{id}", credentialHandler.Get)
+	mux.HandleFunc("POST /api/v1/credentials", credentialHandler.Issue)
+
+	verificationHandler := handler.NewVerificationHandler(services.Verification)
+	mux.HandleFunc("POST /api/v1/verifications", verificationHandler.Verify)
+
+	return &Router{mux: mux}
+}
+
+func (r *Router) Handler(cfg *config.Config) http.Handler {
+	limiter := middleware.NewRateLimiter(cfg.RateLimitRPS)
+	chain := middleware.Logging(r.mux)
+	chain = limiter.Handler(chain)
+	chain = middleware.Auth(cfg.APIKey)(chain)
+	return chain
+}
