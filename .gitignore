@@ -1,0 +1,37 @@
+# build artifacts
+/bin/
+/coverage.out
+/coverage.html
+*.exe
+*.test
+*.out
+
+# local-only documentation
+AGENTS.md
+/docs/
+
+# cursor
+.cursor/
+
+# environment and secrets
+.env
+.env.*
+!.env.example
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# fabric crypto material (generated locally)
+/crypto/
+/fabric-samples/
+
+# docker volumes
+deployments/docker/volumes/

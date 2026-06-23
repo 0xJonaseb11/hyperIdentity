@@ -1,0 +1,32 @@
+package credential
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"fmt"
+)
+
+func MerkleRoot(hashes []string) (string, error) {
+	if len(hashes) == 0 {
+		return "", fmt.Errorf("empty hash list")
+	}
+
+	nodes := make([]string, len(hashes))
+	copy(nodes, hashes)
+
+	for len(nodes) > 1 {
+		if len(nodes)%2 != 0 {
+			nodes = append(nodes, nodes[len(nodes)-1])
+		}
+
+		next := make([]string, 0, len(nodes)/2)
+		for i := 0; i < len(nodes); i += 2 {
+			combined := nodes[i] + nodes[i+1]
+			sum := sha256.Sum256([]byte(combined))
+			next = append(next, hex.EncodeToString(sum[:]))
+		}
+		nodes = next
+	}
+
+	return nodes[0], nil
+}

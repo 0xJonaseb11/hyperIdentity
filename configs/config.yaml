@@ -1,0 +1,12 @@
+port: 8080
+redis_url: redis://localhost:6379
+cache_ttl: 5m
+max_connections: 100
+timeout: 30s
+sanctions_api_url: https://api.sanctions.example.com
+
+fabric:
+  msp_id: Org1MSP
+  crypto_path: ./crypto
+  channel_name: hyperidentity-channel
+  contract_name: hyperidentity

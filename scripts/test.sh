@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+go test -race -coverprofile=coverage.out ./...
+go tool cover -func=coverage.out
