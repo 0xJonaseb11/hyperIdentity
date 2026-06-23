@@ -1,6 +1,7 @@
 services:
   redis:
     image: redis:7-alpine
+    container_name: hyperidentity-redis
     ports:
       - "6379:6379"
     healthcheck:
@@ -8,16 +9,39 @@ services:
       interval: 5s
       timeout: 3s
       retries: 5
+    restart: unless-stopped
+    networks:
+      - hyperidentity
 
   api:
+    profiles: ["api"]
     build:
       context: ../..
       dockerfile: deployments/docker/Dockerfile.api
+    container_name: hyperidentity-api
     ports:
       - "8080:8080"
     environment:
-      PORT: "8080"
+      CONFIG_PATH: /config/config.docker.yaml
       REDIS_ADDR: redis:6379
+    volumes:
+      - ../../configs/config.docker.yaml:/config/config.docker.yaml:ro
+      - ../../fabric-samples/test-network/organizations:/fabric-crypto:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     depends_on:
       redis:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    restart: unless-stopped
+    networks:
+      - hyperidentity
+
+networks:
+  hyperidentity:
+    name: hyperidentity

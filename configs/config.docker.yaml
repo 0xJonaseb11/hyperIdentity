@@ -1,0 +1,18 @@
+port: 8080
+redis_url: redis://redis:6379
+cache_ttl: 5m
+max_connections: 100
+timeout: 30s
+sanctions_api_url: https://api.sanctions.example.com
+api_key: ""
+rate_limit_rps: 100
+
+fabric:
+  msp_id: Org1MSP
+  cert_path: /fabric-crypto/peerOrganizations/org1.example.com/users/User1@org1.example.com/msp/signcerts/cert.pem
+  key_path: /fabric-crypto/peerOrganizations/org1.example.com/users/User1@org1.example.com/msp/keystore
+  tls_cert_path: /fabric-crypto/peerOrganizations/org1.example.com/peers/peer0.org1.example.com/tls/ca.crt
+  peer_endpoint: host.docker.internal:7051
+  gateway_peer: peer0.org1.example.com
+  channel_name: hyperidentity-channel
+  contract_name: hyperidentity
