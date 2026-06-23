@@ -2,8 +2,23 @@ package fabric
 
 type GatewayConfig struct {
 	MSPID        string `yaml:"msp_id" validate:"required"`
-	CryptoPath   string `yaml:"crypto_path" validate:"required"`
-	ConnProfile  string `yaml:"connection_profile" validate:"required"`
+	CertPath     string `yaml:"cert_path" validate:"required"`
+	KeyPath      string `yaml:"key_path" validate:"required"`
+	TLSCertPath  string `yaml:"tls_cert_path" validate:"required"`
+	PeerEndpoint string `yaml:"peer_endpoint" validate:"required"`
+	GatewayPeer  string `yaml:"gateway_peer" validate:"required"`
 	ChannelName  string `yaml:"channel_name" validate:"required"`
 	ContractName string `yaml:"contract_name" validate:"required"`
+}
+
+func (g GatewayConfig) ConnectConfig() ConnectConfig {
+	return ConnectConfig{
+		MSPID:        g.MSPID,
+		CertPath:     g.CertPath,
+		KeyPath:      g.KeyPath,
+		TLSCertPath:  g.TLSCertPath,
+		PeerEndpoint: g.PeerEndpoint,
+		GatewayPeer:  g.GatewayPeer,
+		Timeouts:     DefaultTimeouts(),
+	}
 }
