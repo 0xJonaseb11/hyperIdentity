@@ -1,0 +1,68 @@
+package repository
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+
+	"github.com/0xJonaseb11/hyperIdentity/internal/chaincode/migration"
+	"github.com/0xJonaseb11/hyperIdentity/internal/client/gateway"
+)
+
+type FabricMigrationRepository struct {
+	contract gateway.Contract
+}
+
+func NewFabricMigrationRepository(contract gateway.Contract) *FabricMigrationRepository {
+	return &FabricMigrationRepository{contract: contract}
+}
+
+func (r *FabricMigrationRepository) Get(ctx context.Context, id string) (*migration.Migration, error) {
+	result, err := r.contract.EvaluateTransaction(ctx, "GetMigration", id)
+	if err != nil {
+		return nil, fmt.Errorf("failed to evaluate GetMigration for %s: %w", id, err)
+	}
+
+	var item migration.Migration
+	if err := json.Unmarshal(result, &item); err != nil {
+		return nil, fmt.Errorf("failed to unmarshal migration %s: %w", id, err)
+	}
+
+	return &item, nil
+}
+
+func (r *FabricMigrationRepository) Register(ctx context.Context, item *migration.Migration) (*migration.Migration, error) {
+	if item == nil {
+		return nil, fmt.Errorf("migration is nil")
+	}
+
+	if err := item.Validate(); err != nil {
+		return nil, fmt.Errorf("validation failed: %w", err)
+	}
+
+	payload, err := json.Marshal(item)
+	if err != nil {
+		return nil, fmt.Errorf("failed to marshal migration: %w", err)
+	}
+
+	_, err = r.contract.SubmitTransaction(ctx, "RegisterMigration", string(payload))
+	if err != nil {
+		return nil, fmt.Errorf("failed to submit RegisterMigration: %w", err)
+	}
+
+	return r.Get(ctx, item.ID)
+}
+
+func (r *FabricMigrationRepository) Apply(ctx context.Context, id string) (*migration.Migration, error) {
+	result, err := r.contract.SubmitTransaction(ctx, "ApplyMigration", id)
+	if err != nil {
+		return nil, fmt.Errorf("failed to submit ApplyMigration for %s: %w", id, err)
+	}
+
+	var item migration.Migration
+	if err := json.Unmarshal(result, &item); err != nil {
+		return nil, fmt.Errorf("failed to unmarshal applied migration %s: %w", id, err)
+	}
+
+	return &item, nil
+}

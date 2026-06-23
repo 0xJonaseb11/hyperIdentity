@@ -83,6 +83,42 @@ paths:
                         type: integer
                       countryCode:
                         type: string
+  /api/v1/migrations:
+    post:
+      summary: Register cross-border migration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterMigrationRequest"
+      responses:
+        "201":
+          description: Migration registered
+  /api/v1/migrations/{id}:
+    get:
+      summary: Get migration
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Migration found
+  /api/v1/migrations/{id}/apply:
+    post:
+      summary: Apply migration
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Migration applied
 components:
   schemas:
     IssueIdentityRequest:
@@ -100,4 +136,20 @@ components:
         birthDate:
           type: integer
         nationality:
+          type: string
+    RegisterMigrationRequest:
+      type: object
+      required: [id, identityDid, sourceCountry, targetCountry, version]
+      properties:
+        id:
+          type: string
+        identityDid:
+          type: string
+        sourceCountry:
+          type: string
+        targetCountry:
+          type: string
+        version:
+          type: string
+        description:
           type: string
