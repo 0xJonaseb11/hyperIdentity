@@ -40,3 +40,27 @@ func TestContract_RegisterAndApplyMigration(t *testing.T) {
 	assert.Equal(t, "APPLIED", applied.Status)
 	assert.NotZero(t, applied.AppliedAt)
 }
+
+func TestContract_ListMigrationsByStatus(t *testing.T) {
+	stub := chaincodetest.NewMockStub("migration")
+	ctx := stub.NewContext()
+	contract := migration.NewContract()
+
+	for _, id := range []string{"migration-001", "migration-002"} {
+		record := migration.Migration{
+			ID:            id,
+			IdentityDID:   "did:hyperidentity:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+			SourceCountry: "US",
+			TargetCountry: "GB",
+			Version:       "1.0.0",
+			Status:        "PENDING",
+		}
+		payload, err := json.Marshal(record)
+		require.NoError(t, err)
+		require.NoError(t, contract.RegisterMigration(ctx, string(payload)))
+	}
+
+	list, err := contract.ListMigrationsByStatus(ctx, "PENDING")
+	require.NoError(t, err)
+	assert.Len(t, list, 2)
+}
