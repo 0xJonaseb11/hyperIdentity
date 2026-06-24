@@ -46,6 +46,24 @@ func (s *migrationRepoStub) Fail(_ context.Context, id string) (*migration.Migra
 	return s.item, nil
 }
 
+func TestMigrationHandler_List(t *testing.T) {
+	item := &migration.Migration{
+		ID:            "migration-001",
+		IdentityDID:   testDID,
+		SourceCountry: "US",
+		TargetCountry: "GB",
+		Version:       "1.0.0",
+		Status:        "PENDING",
+	}
+	h := handler.NewMigrationHandler(service.NewMigrationService(&migrationRepoStub{item: item}))
+
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/migrations?status=PENDING", nil)
+	rec := httptest.NewRecorder()
+
+	h.List(rec, req)
+	assert.Equal(t, http.StatusOK, rec.Code)
+}
+
 func TestMigrationHandler_Get(t *testing.T) {
 	item := &migration.Migration{
 		ID:            "migration-001",
