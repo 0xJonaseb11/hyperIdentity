@@ -25,7 +25,7 @@ func (s *credentialRepoStub) Issue(_ context.Context, item *credential.Credentia
 }
 
 func TestCredentialHandler_Issue(t *testing.T) {
-	h := handler.NewCredentialHandler(service.NewCredentialService(&credentialRepoStub{}))
+	h := handler.NewCredentialHandler(service.NewCredentialService(&credentialRepoStub{}, nil))
 
 	body := `{
 		"id":"cred-1",

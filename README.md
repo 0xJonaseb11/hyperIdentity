@@ -54,7 +54,7 @@ Cross-border digital identity and credential verification platform built on Hype
 | GET | `/api/v1/identities/{id}` | Get public identity |
 | POST | `/api/v1/identities` | Issue identity |
 | GET | `/api/v1/credentials/{id}` | Get credential |
-| POST | `/api/v1/credentials` | Issue credential |
+| POST | `/api/v1/credentials` | Issue credential (optional `documentBase64` uploads to IPFS when enabled) |
 | POST | `/api/v1/verifications` | Verify identity (+ sanctions when enabled) |
 | GET | `/api/v1/migrations` | List migrations by `status` query (default `PENDING`) |
 | GET | `/api/v1/migrations/{id}` | Get migration |
@@ -67,6 +67,7 @@ Cross-border digital identity and credential verification platform built on Hype
 - Sanctions oracle: `POST {sanctions_api_url}/v1/check` with 24h Redis cache (`sanctions_enabled`)
 - Prometheus: `GET http://localhost:9090/metrics` when `metrics_enabled: true`
 - IPFS documents: `POST /api/v1/documents` returns `documentHash` + `ipfsCid` when `ipfs_enabled`
+- Credential issue with `documentBase64` stores the document on IPFS and sets `documentHash` on-chain when `ipfs_enabled`
 - OpenAPI 3.0 spec: `configs/api/openapi.yaml`
 
 ### Infrastructure
@@ -372,7 +373,7 @@ Requires both orgs on the channel (default test-network setup).
 ## Roadmap (not yet implemented)
 
 - State-based endorsement on migration keys at runtime
-- Credential issuance wired to IPFS upload flow by default
+- Multi-org test-network bootstrap (Org2+ for cross-border policies)
 
 ## Contributing
 

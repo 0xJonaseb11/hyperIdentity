@@ -105,8 +105,15 @@ func Bootstrap(ctx context.Context, opts Options) (*Services, error) {
 		sanctionsChecker = sanctions.NewCachedChecker(oracle, redisClient, cfg.SanctionsCacheTTL)
 	}
 
+	var docStore ipfs.Store
+	var documentSvc *service.DocumentService
+	if cfg.IPFSEnabled {
+		docStore = ipfs.NewHTTPStore(cfg.IPFSAPIURL, nil)
+		documentSvc = service.NewDocumentService(docStore)
+	}
+
 	identitySvc := service.NewIdentityService(cachedIdentity)
-	credentialSvc := service.NewCredentialService(fabricCredential)
+	credentialSvc := service.NewCredentialService(fabricCredential, docStore)
 	migrationSvc := service.NewMigrationService(fabricMigration)
 	verificationSvc := service.NewVerificationService(
 		identitySvc,
@@ -114,11 +121,6 @@ func Bootstrap(ctx context.Context, opts Options) (*Services, error) {
 		cfg.SanctionsEnabled,
 		metricsReg,
 	)
-
-	var documentSvc *service.DocumentService
-	if cfg.IPFSEnabled {
-		documentSvc = service.NewDocumentService(ipfs.NewHTTPStore(cfg.IPFSAPIURL, nil))
-	}
 
 	return &Services{
 		Migration:    migrationSvc,
