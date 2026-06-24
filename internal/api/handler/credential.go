@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"encoding/base64"
 	"net/http"
 	"time"
 
@@ -50,7 +51,21 @@ func (h *CredentialHandler) Issue(w http.ResponseWriter, r *http.Request) {
 		DocumentHash: req.DocumentHash,
 	}
 
-	issued, err := h.service.Issue(r.Context(), item)
+	var document []byte
+	if req.DocumentBase64 != "" {
+		decoded, err := base64.StdEncoding.DecodeString(req.DocumentBase64)
+		if err != nil {
+			writeError(w, http.StatusBadRequest, err)
+			return
+		}
+		if len(decoded) > maxDocumentBytes {
+			writeError(w, http.StatusBadRequest, errDocumentTooLarge)
+			return
+		}
+		document = decoded
+	}
+
+	issued, err := h.service.Issue(r.Context(), item, document)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, err)
 		return
