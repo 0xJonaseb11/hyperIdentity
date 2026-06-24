@@ -66,3 +66,17 @@ func (r *FabricMigrationRepository) Apply(ctx context.Context, id string) (*migr
 
 	return &item, nil
 }
+
+func (r *FabricMigrationRepository) ListByStatus(ctx context.Context, status string) ([]*migration.Migration, error) {
+	result, err := r.contract.EvaluateTransaction(ctx, "ListMigrationsByStatus", status)
+	if err != nil {
+		return nil, fmt.Errorf("failed to evaluate ListMigrationsByStatus for %s: %w", status, err)
+	}
+
+	var items []*migration.Migration
+	if err := json.Unmarshal(result, &items); err != nil {
+		return nil, fmt.Errorf("failed to unmarshal migrations for status %s: %w", status, err)
+	}
+
+	return items, nil
+}

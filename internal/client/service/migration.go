@@ -8,6 +8,7 @@ import (
 
 type MigrationRepository interface {
 	Get(ctx context.Context, id string) (*migration.Migration, error)
+	ListByStatus(ctx context.Context, status string) ([]*migration.Migration, error)
 	Register(ctx context.Context, item *migration.Migration) (*migration.Migration, error)
 	Apply(ctx context.Context, id string) (*migration.Migration, error)
 }
@@ -22,6 +23,10 @@ func NewMigrationService(repo MigrationRepository) *MigrationService {
 
 func (s *MigrationService) Get(ctx context.Context, id string) (*migration.Migration, error) {
 	return s.repo.Get(ctx, id)
+}
+
+func (s *MigrationService) ListByStatus(ctx context.Context, status string) ([]*migration.Migration, error) {
+	return s.repo.ListByStatus(ctx, status)
 }
 
 func (s *MigrationService) Register(ctx context.Context, item *migration.Migration) (*migration.Migration, error) {

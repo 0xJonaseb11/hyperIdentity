@@ -39,6 +39,12 @@ func NewRouter(services *clientapp.Services) *Router {
 		mux.HandleFunc("POST /api/v1/documents", documentHandler.Store)
 	}
 
+	migrationHandler := handler.NewMigrationHandler(services.Migration)
+	mux.HandleFunc("GET /api/v1/migrations", migrationHandler.List)
+	mux.HandleFunc("GET /api/v1/migrations/{id}", migrationHandler.Get)
+	mux.HandleFunc("POST /api/v1/migrations", migrationHandler.Register)
+	mux.HandleFunc("POST /api/v1/migrations/{id}/apply", migrationHandler.Apply)
+
 	return &Router{mux: mux}
 }
 
