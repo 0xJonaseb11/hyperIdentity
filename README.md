@@ -348,19 +348,30 @@ make deploy
 
 Cross-border migrations can require multiple org signatures. Policy templates live in `configs/fabric/endorsement/`.
 
-Deploy with a custom signature policy:
+The Fabric test-network includes Org1 and Org2. After `make setup`, verify Org2 material:
+
+```bash
+make check-org2
+```
+
+Deploy with the bundled cross-border policy (Org1 + Org2):
+
+```bash
+make deploy-cross-border
+```
+
+Or set a custom policy manually:
 
 ```bash
 export FABRIC_SIGNATURE_POLICY="AND('Org1MSP.member','Org2MSP.member')"
 make deploy
 ```
 
-Requires a multi-org Fabric network (extend test-network to Org2 before using this policy).
+Requires both orgs on the channel (default test-network setup).
 
 ## Roadmap (not yet implemented)
 
 - State-based endorsement on migration keys at runtime
-- Multi-org test-network bootstrap (Org2+ for cross-border policies)
 - Credential issuance wired to IPFS upload flow by default
 
 ## Contributing

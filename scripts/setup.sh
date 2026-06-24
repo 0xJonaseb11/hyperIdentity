@@ -45,12 +45,21 @@ pushd "${NETWORK_DIR}" >/dev/null
 popd >/dev/null
 
 CRYPTO_DIR="${NETWORK_DIR}/organizations/peerOrganizations/org1.example.com/users/User1@org1.example.com/msp"
+ORG2_CRYPTO_DIR="${NETWORK_DIR}/organizations/peerOrganizations/org2.example.com/users/User1@org2.example.com/msp"
 if [ ! -f "${CRYPTO_DIR}/signcerts/cert.pem" ]; then
   echo "expected fabric crypto material was not generated"
   exit 1
 fi
 
+if [ ! -f "${ORG2_CRYPTO_DIR}/signcerts/cert.pem" ]; then
+  echo "expected Org2 crypto material was not generated"
+  exit 1
+fi
+
 echo "Network is up on channel ${CHANNEL_NAME}"
-echo "Crypto material: ${CRYPTO_DIR}"
+echo "Org1 crypto material: ${CRYPTO_DIR}"
+echo "Org2 crypto material: ${ORG2_CRYPTO_DIR}"
+echo "Org2 peer endpoint: peer0.org2.example.com:9051"
 echo "Fabric peer: ${PEER_BIN}"
 echo "Next: make deploy"
+echo "Cross-border deploy: make deploy-cross-border"
