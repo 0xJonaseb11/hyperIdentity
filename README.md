@@ -316,11 +316,11 @@ Tests use the `fabric_integration` build tag and skip gracefully when Fabric is 
 
 ## Troubleshooting Docker
 
-`make docker-up`, `make setup`, and other Docker targets run `make check-docker` first.
+`make docker-up`, `make setup`, and other Docker targets run `make check-docker` first. The check script also looks for the Docker CLI under common macOS install paths when it is missing from `PATH` (typical in IDE terminals before Docker Desktop links `/usr/local/bin/docker`).
 
 | Error | Fix |
 |-------|-----|
-| `docker: No such file or directory` | Install [Docker Desktop](https://docs.docker.com/desktop/). On macOS, open Docker Desktop once so the CLI is linked. |
+| `docker CLI not found on PATH` | Open Docker Desktop once (Settings → Advanced → enable CLI tools), or add `/Applications/Docker.app/Contents/Resources/bin` to your shell `PATH`. |
 | `docker daemon is not running` | Start Docker Desktop and wait until the whale icon is steady. |
 | `docker compose is not available` | Update Docker Desktop to a version with the Compose V2 plugin. |
 
@@ -330,6 +330,18 @@ Verify manually:
 make check-docker
 docker --version
 docker compose version
+```
+
+### Troubleshooting Fabric deploy
+
+| Error | Fix |
+|-------|-----|
+| `peer: command not found` or `Fabric peer binary not found` | Run `make setup` (installs binaries via `network.sh prereq`). |
+| `The chaincode language golang is not supported` | Use a current `scripts/deploy.sh` (`-ccl go`, not `golang`). |
+
+```bash
+make setup
+make deploy
 ```
 
 ### Multi-org endorsement (optional)

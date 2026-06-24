@@ -1,4 +1,4 @@
-.PHONY: help build test test-unit integration-test bench lint fmt clean check-docker \
+.PHONY: help build test test-unit integration-test bench lint fmt clean check-docker check-fabric-bin \
 	setup teardown deploy wait-fabric \
 	docker-up docker-up-api docker-down docker-dev docker-build \
 	k8s-apply
@@ -18,6 +18,7 @@ help:
 	@echo "  fmt               Format code and tidy modules"
 	@echo "  clean             Remove build artifacts and coverage output"
 	@echo "  check-docker      Verify docker and compose are available"
+	@echo "  check-fabric-bin  Verify Fabric peer binary is installed"
 	@echo "  setup             Start Fabric test-network and create channel"
 	@echo "  teardown          Tear down Fabric test-network"
 	@echo "  deploy            Deploy chaincode with PDC config"
@@ -55,8 +56,12 @@ clean:
 	rm -rf bin coverage.out coverage.html
 
 check-docker:
-	@chmod +x scripts/check-docker.sh
+	@chmod +x scripts/check-docker.sh scripts/compose.sh scripts/lib/docker-path.sh
 	@./scripts/check-docker.sh
+
+check-fabric-bin:
+	@chmod +x scripts/check-fabric-bin.sh
+	@./scripts/check-fabric-bin.sh
 
 setup: check-docker
 	./scripts/setup.sh
@@ -64,26 +69,26 @@ setup: check-docker
 teardown:
 	./scripts/teardown.sh
 
-deploy:
+deploy: check-fabric-bin
 	./scripts/deploy.sh
 
 wait-fabric:
 	./scripts/wait-for-fabric.sh
 
-docker-up:
-	docker compose -f $(COMPOSE_FILE) up -d
+docker-up: check-docker
+	./scripts/compose.sh -f $(COMPOSE_FILE) up -d
 
-docker-up-api:
-	docker compose -f $(COMPOSE_FILE) --profile api up -d --build
+docker-up-api: check-docker
+	./scripts/compose.sh -f $(COMPOSE_FILE) --profile api up -d --build
 
-docker-down:
-	docker compose -f $(COMPOSE_FILE) down
+docker-down: check-docker
+	./scripts/compose.sh -f $(COMPOSE_FILE) down
 
-docker-dev:
-	docker compose -f $(COMPOSE_DEV) up -d --build
+docker-dev: check-docker
+	./scripts/compose.sh -f $(COMPOSE_DEV) up -d --build
 
-docker-build:
-	docker compose -f $(COMPOSE_FILE) build api
+docker-build: check-docker
+	./scripts/compose.sh -f $(COMPOSE_FILE) build api
 
 k8s-apply:
 	kubectl apply -f $(K8S_DIR)/
