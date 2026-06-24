@@ -9,6 +9,7 @@ CC_VERSION="${FABRIC_CC_VERSION:-1.0}"
 CC_SEQUENCE="${FABRIC_CC_SEQUENCE:-1}"
 CC_SRC="${ROOT_DIR}"
 COLLECTIONS_CFG="${ROOT_DIR}/configs/fabric/collections/identity-pii.json"
+SIGNATURE_POLICY="${FABRIC_SIGNATURE_POLICY:-}"
 
 if [ ! -f "${NETWORK_DIR}/network.sh" ]; then
   echo "Run scripts/setup.sh first to bootstrap fabric test-network"
@@ -21,14 +22,21 @@ if [ ! -f "${COLLECTIONS_CFG}" ]; then
 fi
 
 pushd "${NETWORK_DIR}" >/dev/null
-./network.sh deployCC \
-  -ccn "${CC_NAME}" \
-  -ccp "${CC_SRC}" \
-  -ccl golang \
-  -ccv "${CC_VERSION}" \
-  -ccs "${CC_SEQUENCE}" \
-  -c "${CHANNEL_NAME}" \
+DEPLOY_ARGS=(
+  -ccn "${CC_NAME}"
+  -ccp "${CC_SRC}"
+  -ccl golang
+  -ccv "${CC_VERSION}"
+  -ccs "${CC_SEQUENCE}"
+  -c "${CHANNEL_NAME}"
   -cccg "${COLLECTIONS_CFG}"
+)
+
+if [ -n "${SIGNATURE_POLICY}" ]; then
+  DEPLOY_ARGS+=(-ccep "${SIGNATURE_POLICY}")
+fi
+
+./network.sh deployCC "${DEPLOY_ARGS[@]}"
 popd >/dev/null
 
 echo "Deployed chaincode ${CC_NAME} v${CC_VERSION} (seq ${CC_SEQUENCE}) on ${CHANNEL_NAME}"

@@ -2,9 +2,12 @@ package chaincodetest
 
 import (
 	"fmt"
+	"sort"
+	"strings"
 
 	"github.com/hyperledger/fabric-chaincode-go/v2/shim"
 	"github.com/hyperledger/fabric-contract-api-go/v2/contractapi"
+	"github.com/hyperledger/fabric-protos-go-apiv2/ledger/queryresult"
 	"github.com/hyperledger/fabric-protos-go-apiv2/peer"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
@@ -99,12 +102,67 @@ func (s *MockStub) CreateCompositeKey(objectType string, attributes []string) (s
 	return shim.CreateCompositeKey(objectType, attributes)
 }
 
-func (s *MockStub) SplitCompositeKey(_ string) (string, []string, error) {
-	return "", nil, fmt.Errorf("not implemented")
+func (s *MockStub) SplitCompositeKey(compositeKey string) (string, []string, error) {
+	return splitCompositeKeyLocal(compositeKey)
 }
 
-func (s *MockStub) GetStateByPartialCompositeKey(_ string, _ []string) (shim.StateQueryIteratorInterface, error) {
-	return nil, fmt.Errorf("not implemented")
+func splitCompositeKeyLocal(compositeKey string) (string, []string, error) {
+	componentIndex := 1
+	components := make([]string, 0)
+	for i := 1; i < len(compositeKey); i++ {
+		if compositeKey[i] == 0 {
+			components = append(components, compositeKey[componentIndex:i])
+			componentIndex = i + 1
+		}
+	}
+	if len(components) == 0 {
+		return "", nil, fmt.Errorf("invalid composite key")
+	}
+	return components[0], components[1:], nil
+}
+
+func (s *MockStub) GetStateByPartialCompositeKey(objectType string, attributes []string) (shim.StateQueryIteratorInterface, error) {
+	prefix, err := shim.CreateCompositeKey(objectType, attributes)
+	if err != nil {
+		return nil, err
+	}
+
+	var matches []string
+	for key := range s.state {
+		if strings.HasPrefix(key, prefix) {
+			matches = append(matches, key)
+		}
+	}
+	sort.Strings(matches)
+
+	return &mockStateIterator{keys: matches, stub: s}, nil
+}
+
+type mockStateIterator struct {
+	keys []string
+	idx  int
+	stub *MockStub
+}
+
+func (it *mockStateIterator) HasNext() bool {
+	return it.idx < len(it.keys)
+}
+
+func (it *mockStateIterator) Next() (*queryresult.KV, error) {
+	if !it.HasNext() {
+		return nil, fmt.Errorf("iterator exhausted")
+	}
+	key := it.keys[it.idx]
+	it.idx++
+	value, err := it.stub.GetState(key)
+	if err != nil {
+		return nil, err
+	}
+	return &queryresult.KV{Key: key, Value: value}, nil
+}
+
+func (it *mockStateIterator) Close() error {
+	return nil
 }
 
 func (s *MockStub) GetStateByRange(_, _ string) (shim.StateQueryIteratorInterface, error) {

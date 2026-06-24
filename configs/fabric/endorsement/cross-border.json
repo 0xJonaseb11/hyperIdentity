@@ -1,0 +1,10 @@
+{
+  "name": "cross-border-migration",
+  "description": "Requires endorsement from both source and target jurisdiction orgs",
+  "signaturePolicy": "AND('Org1MSP.member','Org2MSP.member')",
+  "useCases": [
+    "RegisterMigration",
+    "ApplyMigration"
+  ],
+  "notes": "Use with a multi-org test-network. Set FABRIC_SIGNATURE_POLICY when deploying chaincode."
+}
