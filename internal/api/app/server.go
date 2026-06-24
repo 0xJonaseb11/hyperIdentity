@@ -10,7 +10,6 @@ import (
 )
 
 type Server struct {
-	cfg           *clientapp.Services
 	services      *clientapp.Services
 	server        *http.Server
 	metricsServer *http.Server

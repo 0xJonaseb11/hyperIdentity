@@ -20,7 +20,7 @@ func NewDocumentHandler(svc *service.DocumentService) *DocumentHandler {
 
 func (h *DocumentHandler) Store(w http.ResponseWriter, r *http.Request) {
 	limited := http.MaxBytesReader(w, r.Body, maxDocumentBytes)
-	defer limited.Close()
+	defer func() { _ = limited.Close() }()
 
 	data, err := io.ReadAll(limited)
 	if err != nil {

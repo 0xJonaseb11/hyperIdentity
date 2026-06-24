@@ -140,7 +140,7 @@ func (c *Contract) ListMigrationsByStatus(ctx contractapi.TransactionContextInte
 	if err != nil {
 		return nil, fmt.Errorf("failed to query migrations by status %s: %w", status, err)
 	}
-	defer iter.Close()
+	defer func() { _ = iter.Close() }()
 
 	records := make([]*Migration, 0)
 	seen := make(map[string]struct{})
@@ -186,11 +186,7 @@ func (c *Contract) store(ctx contractapi.TransactionContextInterface, record *Mi
 		return fmt.Errorf("failed to store migration: %w", err)
 	}
 
-	if err := c.putStatusIndex(ctx, record); err != nil {
-		return err
-	}
-
-	return nil
+	return c.putStatusIndex(ctx, record)
 }
 
 func migrationKey(id string) string {

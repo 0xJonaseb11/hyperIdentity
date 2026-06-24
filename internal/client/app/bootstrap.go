@@ -154,7 +154,7 @@ func (s *Services) Ready(ctx context.Context) error {
 	return s.Redis.Ping(ctx)
 }
 
-func (s *Services) StartMetricsServer(ctx context.Context) *http.Server {
+func (s *Services) StartMetricsServer(_ context.Context) *http.Server {
 	if s.Config == nil || !s.Config.MetricsEnabled || s.Metrics == nil {
 		return nil
 	}
