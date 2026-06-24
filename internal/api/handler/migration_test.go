@@ -22,6 +22,13 @@ func (s *migrationRepoStub) Get(_ context.Context, _ string) (*migration.Migrati
 	return s.item, nil
 }
 
+func (s *migrationRepoStub) ListByStatus(_ context.Context, status string) ([]*migration.Migration, error) {
+	if s.item != nil && s.item.Status == status {
+		return []*migration.Migration{s.item}, nil
+	}
+	return []*migration.Migration{}, nil
+}
+
 func (s *migrationRepoStub) Register(_ context.Context, item *migration.Migration) (*migration.Migration, error) {
 	s.item = item
 	return item, nil

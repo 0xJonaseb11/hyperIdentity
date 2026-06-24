@@ -1,0 +1,13 @@
+{
+  "index": {
+    "fields": [
+      { "status": "asc" },
+      { "sourceCountry": "asc" },
+      { "targetCountry": "asc" },
+      { "createdAt": "desc" }
+    ]
+  },
+  "ddoc": "migration",
+  "name": "migration_status_idx",
+  "type": "json"
+}

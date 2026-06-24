@@ -33,6 +33,21 @@ func (h *MigrationHandler) Get(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, dto.APIResponse{Data: item})
 }
 
+func (h *MigrationHandler) List(w http.ResponseWriter, r *http.Request) {
+	status := r.URL.Query().Get("status")
+	if status == "" {
+		status = "PENDING"
+	}
+
+	items, err := h.service.ListByStatus(r.Context(), status)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err)
+		return
+	}
+
+	writeJSON(w, http.StatusOK, dto.APIResponse{Data: items})
+}
+
 func (h *MigrationHandler) Register(w http.ResponseWriter, r *http.Request) {
 	var req dto.RegisterMigrationRequest
 	if err := decodeJSON(r, &req); err != nil {
