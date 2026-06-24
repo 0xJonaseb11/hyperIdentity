@@ -1,5 +1,5 @@
-.PHONY: help build test test-unit integration-test bench lint fmt clean check-docker check-fabric-bin \
-	setup teardown deploy wait-fabric \
+.PHONY: help build test test-unit integration-test bench lint fmt clean check-docker check-fabric-bin check-org2 \
+	setup teardown deploy deploy-cross-border wait-fabric \
 	docker-up docker-up-api docker-down docker-dev docker-build \
 	k8s-apply
 
@@ -19,9 +19,11 @@ help:
 	@echo "  clean             Remove build artifacts and coverage output"
 	@echo "  check-docker      Verify docker and compose are available"
 	@echo "  check-fabric-bin  Verify Fabric peer binary is installed"
+	@echo "  check-org2        Verify Org2 crypto material from test-network"
 	@echo "  setup             Start Fabric test-network and create channel"
 	@echo "  teardown          Tear down Fabric test-network"
 	@echo "  deploy            Deploy chaincode with PDC config"
+	@echo "  deploy-cross-border  Deploy with Org1+Org2 endorsement policy"
 	@echo "  wait-fabric       Wait until peer endpoint is reachable"
 	@echo "  docker-up         Start Redis (default compose stack)"
 	@echo "  docker-up-api     Start Redis + API (requires Fabric on host)"
@@ -63,6 +65,10 @@ check-fabric-bin:
 	@chmod +x scripts/check-fabric-bin.sh
 	@./scripts/check-fabric-bin.sh
 
+check-org2:
+	@chmod +x scripts/check-org2.sh
+	@./scripts/check-org2.sh
+
 setup: check-docker
 	./scripts/setup.sh
 
@@ -71,6 +77,10 @@ teardown:
 
 deploy: check-fabric-bin
 	./scripts/deploy.sh
+
+deploy-cross-border: check-fabric-bin check-org2
+	@chmod +x scripts/deploy-cross-border.sh
+	./scripts/deploy-cross-border.sh
 
 wait-fabric:
 	./scripts/wait-for-fabric.sh
