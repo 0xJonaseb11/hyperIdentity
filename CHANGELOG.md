@@ -4,9 +4,23 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-06-24
+
+### Added
+
+- GitHub Actions CI: unit tests and golangci-lint on pull requests
+- Docker preflight checks (`make check-docker`) before compose and Fabric setup
+- Cross-border migration REST API: register, get, apply (chaincode + handlers)
+- IPFS document storage client and `POST /api/v1/documents` endpoint
+- Migration list by status: `GET /api/v1/migrations?status=PENDING`
+- Fail migration workflow: `POST /api/v1/migrations/{id}/fail`
+- CouchDB index for migration status and country queries
+- Cross-border endorsement policy templates and optional `FABRIC_SIGNATURE_POLICY` on deploy
+
 ### Changed
 
-- Contributing guide: one commit per branch/PR; split multi-part work across separate branches
+- Router restores migration routes (fix from IPFS merge)
+- README phase table, troubleshooting, and roadmap updated
 
 ## [0.5.0] - 2026-06-24
 

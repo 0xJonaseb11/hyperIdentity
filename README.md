@@ -12,8 +12,10 @@ Cross-border digital identity and credential verification platform built on Hype
 | 3 | REST API v1, auth, rate limiting, OpenAPI | Done |
 | 4 | Docker stack, scripts, integration tests, Kubernetes | Done |
 | 5 | Sanctions oracle, Prometheus metrics, benchmarks | Done |
+| 6 | CI, Docker checks, migration API, IPFS documents | Done |
+| 7 | Migration list/fail, CouchDB index, endorsement templates | In PR |
 
-**Version:** 0.5.0 (see [CHANGELOG.md](CHANGELOG.md))
+**Version:** 0.6.0 (see [CHANGELOG.md](CHANGELOG.md))
 
 ## Features supported now
 
@@ -29,7 +31,7 @@ Cross-border digital identity and credential verification platform built on Hype
   - Issue single credential
   - Batch credential issuance with Merkle root
   - Get credential by ID
-- **Migration contract** (scaffold for cross-border migration flows)
+- **Migration contract** — register, apply, fail, and list cross-border migrations by status
 - **Events** on identity and credential lifecycle operations
 - **Unit tests** with in-memory mock stub
 
@@ -345,8 +347,9 @@ Requires a multi-org Fabric network (extend test-network to Org2 before using th
 
 ## Roadmap (not yet implemented)
 
-- Production-grade multi-org endorsement policies (config templates in `configs/fabric/endorsement/`)
 - State-based endorsement on migration keys at runtime
+- Multi-org test-network bootstrap (Org2+ for cross-border policies)
+- Credential issuance wired to IPFS upload flow by default
 
 ## Contributing
 
