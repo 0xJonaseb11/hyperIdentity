@@ -13,35 +13,41 @@ Cross-border digital identity and credential verification platform built on Hype
 | 4 | Docker stack, scripts, integration tests, Kubernetes | Done |
 | 5 | Sanctions oracle, Prometheus metrics, benchmarks | Done |
 | 6 | CI, Docker checks, migration API, IPFS documents | Done |
-| 7 | Migration list/fail, CouchDB index, endorsement templates | In PR |
+| 7 | Migration list/fail, CouchDB index, endorsement templates | Done |
+| 8 | Deploy hardening, Org2 cross-border deploy, credential IPFS | Done |
 
-**Version:** 0.6.0 (see [CHANGELOG.md](CHANGELOG.md))
+**Version:** 0.7.0 (see [CHANGELOG.md](CHANGELOG.md))
 
 ## Features supported now
 
 ### Chaincode (Hyperledger Fabric)
 
 - CouchDB indexes: `configs/couchdb/indexes/` (identity, credential, migration)
+- Private data collection: `configs/fabric/collections/identity-pii.json` (`identityPII`, Org1+Org2 policy)
+- Cross-border endorsement templates: `configs/fabric/endorsement/`
 - **Identity contract**
   - Issue identity with public state on ledger and PII in `identityPII` private data collection
   - Get public identity, suspend identity, get PII (collection-scoped)
   - Composite keys for status and issuing-country queries
-  - CouchDB rich-query indexes for identity fields
 - **Credential contract**
-  - Issue single credential
+  - Issue single credential with optional `documentHash` (SHA-256 of backing document)
   - Batch credential issuance with Merkle root
   - Get credential by ID
-- **Migration contract** — register, apply, fail, and list cross-border migrations by status
-- **Events** on identity and credential lifecycle operations
+- **Migration contract**
+  - Register, get, apply, and fail cross-border migrations
+  - List migrations by status (`PENDING`, `APPLIED`, `FAILED`) via composite-key query
+- **Events** on identity, credential, and migration lifecycle operations
 - **Unit tests** with in-memory mock stub
 
 ### Client layer
 
 - YAML config loader with validation and environment overrides
 - Fabric Gateway connection (TLS + X.509 identity)
-- Fabric-backed identity and credential repositories
+- Fabric-backed identity, credential, and migration repositories
 - Redis read-through cache for identity lookups (5-minute TTL, configurable)
-- Sanctions oracle client with 24h Redis cache
+- Sanctions oracle HTTP client with 24h Redis cache
+- IPFS HTTP store for off-chain document storage (`ipfs_enabled`)
+- Credential issuance uploads to IPFS when `documentBase64` is provided and IPFS is enabled
 - Prometheus metrics registry (injected, no globals)
 - Bootstrap wiring: config → Redis → gateway → services
 
@@ -54,36 +60,41 @@ Cross-border digital identity and credential verification platform built on Hype
 | GET | `/api/v1/identities/{id}` | Get public identity |
 | POST | `/api/v1/identities` | Issue identity |
 | GET | `/api/v1/credentials/{id}` | Get credential |
-| POST | `/api/v1/credentials` | Issue credential (optional `documentBase64` uploads to IPFS when enabled) |
+| POST | `/api/v1/credentials` | Issue credential (`documentHash` and/or `documentBase64` for IPFS upload) |
 | POST | `/api/v1/verifications` | Verify identity (+ sanctions when enabled) |
 | GET | `/api/v1/migrations` | List migrations by `status` query (default `PENDING`) |
 | GET | `/api/v1/migrations/{id}` | Get migration |
 | POST | `/api/v1/migrations` | Register migration |
 | POST | `/api/v1/migrations/{id}/apply` | Apply migration |
+| POST | `/api/v1/migrations/{id}/fail` | Fail migration |
 | POST | `/api/v1/documents` | Store document on IPFS (when `ipfs_enabled`) |
 
 - Optional Bearer / `X-API-Key` authentication (`api_key` in config)
 - Per-IP rate limiting (`rate_limit_rps`, default 100)
 - Sanctions oracle: `POST {sanctions_api_url}/v1/check` with 24h Redis cache (`sanctions_enabled`)
 - Prometheus: `GET http://localhost:9090/metrics` when `metrics_enabled: true`
-- IPFS documents: `POST /api/v1/documents` returns `documentHash` + `ipfsCid` when `ipfs_enabled`
-- Credential issue with `documentBase64` stores the document on IPFS and sets `documentHash` on-chain when `ipfs_enabled`
 - OpenAPI 3.0 spec: `configs/api/openapi.yaml`
 
-### Infrastructure
+### Infrastructure and tooling
 
-- Docker Compose: Redis (always), API (optional `api` profile)
-- Docker dev stack without profiles
-- Kubernetes manifests: API deployment, Redis, ConfigMap, Services
-- Fabric test-network bootstrap, chaincode deploy, teardown scripts
-- Integration test harness (`fabric_integration` build tag)
+- **CI:** GitHub Actions unit tests and golangci-lint on push/PR (`.github/workflows/ci.yaml`)
+- **Docker Compose:** Redis (always), API (optional `api` profile), dev stack without profiles
+- **Kubernetes:** API deployment, Redis, ConfigMap, Services (`deployments/kubernetes/`)
+- **Fabric scripts:** setup (clone samples, `prereq`, up + channel), deploy, cross-border deploy, teardown, wait
+- **Docker helpers:** `check-docker` with macOS PATH resolution, `compose.sh` wrapper
+- **Preflight checks:** `check-fabric-bin`, `check-org2`
+- **Integration tests:** `test/fabric_integration/` (`fabric_integration` build tag)
 
 ## Architecture
 
 ```
-┌─────────────┐     ┌──────────────┐     ┌─────────────────────┐
+                    ┌──────────────┐
+                    │  IPFS node   │  optional (documents)
+                    └──────▲───────┘
+                           │
+┌─────────────┐     ┌──────┴───────┐     ┌─────────────────────┐
 │  REST API   │────▶│ Client layer │────▶│ Hyperledger Fabric  │
-│  cmd/api    │     │ + Redis cache│     │ chaincode + PDC     │
+│  cmd/api    │     │ + Redis cache│     │ chaincode + PDC       │
 └─────────────┘     └──────────────┘     └─────────────────────┘
 ```
 
@@ -94,8 +105,8 @@ Cross-border digital identity and credential verification platform built on Hype
 ## Prerequisites
 
 - Go 1.25+
-- Docker and Docker Compose
-- `golangci-lint` (optional, for `make lint`)
+- Docker and Docker Compose (Docker Desktop on macOS)
+- `golangci-lint` (optional, for `make lint`; required in CI)
 - For Fabric integration: ~8 GB RAM, Docker resources for test-network
 
 Copy environment template:
@@ -129,9 +140,17 @@ make docker-up
 ### 4. Fabric test-network (local development)
 
 ```bash
-make setup      # clone fabric-samples, start network, create channel
-make deploy     # deploy chaincode with PDC config
-make wait-fabric  # optional: wait for peer
+make check-docker   # verify Docker CLI + daemon
+make setup          # clone fabric-samples, install binaries, start network, create channel
+make deploy         # deploy chaincode with PDC config
+make wait-fabric    # optional: wait for peer
+```
+
+Cross-border chaincode (Org1 + Org2 endorsement):
+
+```bash
+make check-org2
+make deploy-cross-border
 ```
 
 ### 5. Run API locally
@@ -214,11 +233,27 @@ Issue identity:
 curl -X POST http://localhost:8080/api/v1/identities \
   -H "Content-Type: application/json" \
   -d '{
-    "legalName": {"givenNames": ["Jane"], "familyName": "Doe"},
+    "id": "did:hyperidentity:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "givenNames": ["Jane"],
+    "familyName": "Doe",
     "birthDate": 631152000,
-    "nationality": "US",
-    "issuingCountry": "US"
+    "nationality": "US"
   }'
+```
+
+Issue credential (with optional IPFS document upload when `ipfs_enabled: true`):
+
+```bash
+DOC_B64=$(echo -n '{"type":"passport","number":"X123"}' | base64)
+curl -X POST http://localhost:8080/api/v1/credentials \
+  -H "Content-Type: application/json" \
+  -d "{
+    \"id\": \"cred-passport-001\",
+    \"holderDid\": \"did:hyperidentity:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",
+    \"issuerDid\": \"did:hyperidentity:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",
+    \"type\": \"passport\",
+    \"documentBase64\": \"${DOC_B64}\"
+  }"
 ```
 
 Verify identity:
@@ -226,7 +261,33 @@ Verify identity:
 ```bash
 curl -X POST http://localhost:8080/api/v1/verifications \
   -H "Content-Type: application/json" \
-  -d '{"identityId": "did:hyperidentity:..."}'
+  -d '{"identityId": "did:hyperidentity:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}'
+```
+
+Register and list migrations:
+
+```bash
+curl -X POST http://localhost:8080/api/v1/migrations \
+  -H "Content-Type: application/json" \
+  -d '{
+    "id": "migration-001",
+    "identityDid": "did:hyperidentity:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "sourceCountry": "US",
+    "targetCountry": "GB",
+    "version": "1.0.0"
+  }'
+
+curl "http://localhost:8080/api/v1/migrations?status=PENDING"
+curl -X POST "http://localhost:8080/api/v1/migrations/migration-001/apply"
+curl -X POST "http://localhost:8080/api/v1/migrations/migration-001/fail"
+```
+
+Store document on IPFS (`ipfs_enabled: true`):
+
+```bash
+curl -X POST http://localhost:8080/api/v1/documents \
+  -H "Content-Type: application/octet-stream" \
+  --data-binary @document.pdf
 ```
 
 ## Make targets
@@ -241,10 +302,13 @@ curl -X POST http://localhost:8080/api/v1/verifications \
 | `make lint` | golangci-lint |
 | `make fmt` | gofmt + go mod tidy |
 | `make clean` | Remove `bin/` and coverage files |
-| `make check-docker` | Verify Docker CLI and daemon |
-| `make setup` | Start Fabric test-network |
+| `make check-docker` | Verify Docker CLI, daemon, and compose |
+| `make check-fabric-bin` | Verify Fabric `peer` binary is installed |
+| `make check-org2` | Verify Org2 crypto material from test-network |
+| `make setup` | Start Fabric test-network and create channel |
 | `make teardown` | Stop Fabric test-network |
-| `make deploy` | Deploy chaincode |
+| `make deploy` | Deploy chaincode with PDC config |
+| `make deploy-cross-border` | Deploy with Org1+Org2 endorsement policy |
 | `make wait-fabric` | Wait for peer endpoint |
 | `make docker-up` | Start Redis |
 | `make docker-up-api` | Start Redis + API |
@@ -257,10 +321,15 @@ curl -X POST http://localhost:8080/api/v1/verifications \
 
 | Script | Purpose |
 |--------|---------|
-| `scripts/setup.sh` | Clone fabric-samples, start test-network, create channel |
-| `scripts/deploy.sh` | Deploy chaincode with private data collection config |
+| `scripts/setup.sh` | Clone fabric-samples, run `prereq`, start test-network, create channel |
+| `scripts/deploy.sh` | Deploy chaincode with PDC and optional `FABRIC_SIGNATURE_POLICY` |
+| `scripts/deploy-cross-border.sh` | Deploy with `configs/fabric/endorsement/cross-border.policy` |
 | `scripts/teardown.sh` | Tear down test-network |
 | `scripts/wait-for-fabric.sh` | Block until peer is reachable |
+| `scripts/check-docker.sh` | Docker CLI/daemon/compose preflight |
+| `scripts/check-fabric-bin.sh` | Verify `fabric-samples/bin/peer` exists |
+| `scripts/check-org2.sh` | Verify Org2 crypto material |
+| `scripts/compose.sh` | Docker compose wrapper with PATH resolution |
 | `scripts/test.sh [unit\|integration\|all]` | Run test suites |
 
 ## Environment variables
@@ -268,7 +337,7 @@ curl -X POST http://localhost:8080/api/v1/verifications \
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `CONFIG_PATH` | `configs/config.yaml` | Application config file |
-| `PORT` | `8080` | API listen port |
+| `API_PORT` | `8080` | API listen port |
 | `API_KEY` | optional | Bearer or `X-API-Key` for protected routes |
 | `REDIS_ADDR` | `localhost:6379` | Redis address |
 | `SANCTIONS_API_KEY` | optional | Bearer token for sanctions oracle |
@@ -276,17 +345,20 @@ curl -X POST http://localhost:8080/api/v1/verifications \
 | `METRICS_ENABLED` | `true` in local config | Expose Prometheus metrics server |
 | `METRICS_PORT` | `9090` | Metrics listen port |
 | `IPFS_API_URL` | `http://127.0.0.1:5001` | IPFS HTTP API |
-| `IPFS_ENABLED` | `false` | Enable document upload endpoint |
+| `IPFS_ENABLED` | `false` | Enable IPFS document upload and credential `documentBase64` flow |
 | `FABRIC_MSP_ID` | `Org1MSP` | Fabric MSP ID |
 | `FABRIC_CHANNEL_NAME` | `hyperidentity-channel` | Fabric channel |
 | `FABRIC_CONTRACT_NAME` | `hyperidentity` | Chaincode name |
-| `FABRIC_CERT_PATH` | from config | User certificate |
-| `FABRIC_KEY_PATH` | from config | Private key or keystore directory |
-| `FABRIC_TLS_CERT_PATH` | from config | Peer TLS CA certificate |
-| `FABRIC_PEER_ENDPOINT` | from config | gRPC peer endpoint |
-| `FABRIC_GATEWAY_PEER` | from config | Gateway peer hostname |
+| `FABRIC_CERT_PATH` | from `.env.example` | Org1 user certificate |
+| `FABRIC_KEY_PATH` | from `.env.example` | Org1 private key or keystore directory |
+| `FABRIC_TLS_CERT_PATH` | from `.env.example` | Org1 peer TLS CA certificate |
+| `FABRIC_PEER_ENDPOINT` | `localhost:7051` | gRPC peer endpoint |
+| `FABRIC_GATEWAY_PEER` | `peer0.org1.example.com` | Gateway peer hostname |
+| `FABRIC_CC_VERSION` | `1.0` | Chaincode version for deploy |
+| `FABRIC_CC_SEQUENCE` | `1` | Chaincode sequence for deploy (increment on upgrade) |
+| `FABRIC_SIGNATURE_POLICY` | optional | Custom endorsement policy (see `make deploy-cross-border`) |
 
-See `.env.example` for a full local development template.
+See `.env.example` for Org2 path references and a full local development template.
 
 ## Project layout
 
@@ -294,13 +366,14 @@ See `.env.example` for a full local development template.
 cmd/              Application entrypoints (chaincode, client, api)
 internal/
   chaincode/      Fabric smart contracts
-  client/         Gateway client, repositories, services
+  client/         Gateway client, repositories, services, IPFS
   api/            HTTP handlers, middleware, router
 pkg/              Shared libraries (config, fabric, redis, logger)
-configs/          YAML config, OpenAPI, CouchDB indexes, PDC config
+configs/          YAML config, OpenAPI, CouchDB indexes, PDC, endorsement policies
 deployments/      Docker and Kubernetes manifests
-scripts/          Setup, deploy, teardown, test helpers
+scripts/          Setup, deploy, teardown, preflight, test helpers
 test/             Integration tests and benchmarks
+.github/          CI workflows
 ```
 
 ## Integration tests
@@ -315,65 +388,56 @@ make integration-test
 
 Tests use the `fabric_integration` build tag and skip gracefully when Fabric is unreachable.
 
-## Troubleshooting Docker
+## Troubleshooting
+
+### Docker
 
 `make docker-up`, `make setup`, and other Docker targets run `make check-docker` first. The check script also looks for the Docker CLI under common macOS install paths when it is missing from `PATH` (typical in IDE terminals before Docker Desktop links `/usr/local/bin/docker`).
 
 | Error | Fix |
 |-------|-----|
 | `docker CLI not found on PATH` | Open Docker Desktop once (Settings → Advanced → enable CLI tools), or add `/Applications/Docker.app/Contents/Resources/bin` to your shell `PATH`. |
-| `docker daemon is not running` | Start Docker Desktop and wait until the whale icon is steady. |
+| `docker daemon is not running` | Start Docker Desktop and wait until it reports running. |
 | `docker compose is not available` | Update Docker Desktop to a version with the Compose V2 plugin. |
-
-Verify manually:
 
 ```bash
 make check-docker
-docker --version
-docker compose version
 ```
 
-### Troubleshooting Fabric deploy
+### Fabric deploy
 
 | Error | Fix |
 |-------|-----|
 | `peer: command not found` or `Fabric peer binary not found` | Run `make setup` (installs binaries via `network.sh prereq`). |
-| `The chaincode language golang is not supported` | Use a current `scripts/deploy.sh` (`-ccl go`, not `golang`). |
+| `The chaincode language golang is not supported` | Current deploy uses `-ccl go` (not `golang`). |
+| Chaincode already defined | Increment `FABRIC_CC_SEQUENCE` and redeploy. |
 
 ```bash
 make setup
 make deploy
 ```
 
-### Multi-org endorsement (optional)
+### Multi-org endorsement
 
 Cross-border migrations can require multiple org signatures. Policy templates live in `configs/fabric/endorsement/`.
 
-The Fabric test-network includes Org1 and Org2. After `make setup`, verify Org2 material:
+The Fabric test-network includes Org1 and Org2 on the same channel after `make setup`.
 
 ```bash
 make check-org2
-```
-
-Deploy with the bundled cross-border policy (Org1 + Org2):
-
-```bash
 make deploy-cross-border
 ```
 
-Or set a custom policy manually:
+Or set a custom policy:
 
 ```bash
 export FABRIC_SIGNATURE_POLICY="AND('Org1MSP.member','Org2MSP.member')"
 make deploy
 ```
 
-Requires both orgs on the channel (default test-network setup).
-
 ## Roadmap (not yet implemented)
 
 - State-based endorsement on migration keys at runtime
-- Multi-org test-network bootstrap (Org2+ for cross-border policies)
 
 ## Contributing
 
