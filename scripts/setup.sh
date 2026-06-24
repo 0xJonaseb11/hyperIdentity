@@ -6,9 +6,17 @@ SAMPLES_DIR="${ROOT_DIR}/fabric-samples"
 NETWORK_DIR="${SAMPLES_DIR}/test-network"
 CHANNEL_NAME="${FABRIC_CHANNEL_NAME:-hyperidentity-channel}"
 CC_NAME="${FABRIC_CONTRACT_NAME:-hyperidentity}"
+PEER_BIN="${SAMPLES_DIR}/bin/peer"
 
 echo "HyperIdentity Fabric setup"
 echo "Project root: ${ROOT_DIR}"
+
+# shellcheck source=lib/docker-path.sh
+source "${ROOT_DIR}/scripts/lib/docker-path.sh"
+if ! ensure_docker_path; then
+  echo "error: docker CLI not found; run make check-docker"
+  exit 1
+fi
 
 if [ ! -d "${NETWORK_DIR}" ]; then
   echo "Cloning fabric-samples..."
@@ -17,6 +25,18 @@ fi
 
 if [ ! -f "${NETWORK_DIR}/network.sh" ]; then
   echo "fabric test-network not found at ${NETWORK_DIR}"
+  exit 1
+fi
+
+if [ ! -x "${PEER_BIN}" ]; then
+  echo "Installing Fabric binaries, config, and Docker images..."
+  pushd "${NETWORK_DIR}" >/dev/null
+  ./network.sh prereq
+  popd >/dev/null
+fi
+
+if [ ! -x "${PEER_BIN}" ]; then
+  echo "Fabric peer binary still missing after prereq: ${PEER_BIN}"
   exit 1
 fi
 
@@ -32,4 +52,5 @@ fi
 
 echo "Network is up on channel ${CHANNEL_NAME}"
 echo "Crypto material: ${CRYPTO_DIR}"
-echo "Next: ./scripts/deploy.sh"
+echo "Fabric peer: ${PEER_BIN}"
+echo "Next: make deploy"

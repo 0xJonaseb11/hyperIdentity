@@ -10,9 +10,16 @@ CC_SEQUENCE="${FABRIC_CC_SEQUENCE:-1}"
 CC_SRC="${ROOT_DIR}"
 COLLECTIONS_CFG="${ROOT_DIR}/configs/fabric/collections/identity-pii.json"
 SIGNATURE_POLICY="${FABRIC_SIGNATURE_POLICY:-}"
+PEER_BIN="${ROOT_DIR}/fabric-samples/bin/peer"
 
 if [ ! -f "${NETWORK_DIR}/network.sh" ]; then
   echo "Run scripts/setup.sh first to bootstrap fabric test-network"
+  exit 1
+fi
+
+if [ ! -x "${PEER_BIN}" ]; then
+  echo "error: Fabric peer binary not found at ${PEER_BIN}"
+  echo "  run: make setup"
   exit 1
 fi
 
@@ -25,7 +32,7 @@ pushd "${NETWORK_DIR}" >/dev/null
 DEPLOY_ARGS=(
   -ccn "${CC_NAME}"
   -ccp "${CC_SRC}"
-  -ccl golang
+  -ccl go
   -ccv "${CC_VERSION}"
   -ccs "${CC_SEQUENCE}"
   -c "${CHANNEL_NAME}"
