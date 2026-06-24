@@ -60,7 +60,7 @@ func (s *HTTPStore) Put(ctx context.Context, data []byte) (*StoredDocument, erro
 	if err != nil {
 		return nil, fmt.Errorf("ipfs add request failed: %w", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	respBody, err := io.ReadAll(resp.Body)
 	if err != nil {
