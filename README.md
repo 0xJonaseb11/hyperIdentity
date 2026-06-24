@@ -19,6 +19,7 @@ Cross-border digital identity and credential verification platform built on Hype
 
 ### Chaincode (Hyperledger Fabric)
 
+- CouchDB indexes: `configs/couchdb/indexes/` (identity, credential, migration)
 - **Identity contract**
   - Issue identity with public state on ledger and PII in `identityPII` private data collection
   - Get public identity, suspend identity, get PII (collection-scoped)
