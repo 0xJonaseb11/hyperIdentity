@@ -40,6 +40,12 @@ func (s *migrationRepoStub) Apply(_ context.Context, id string) (*migration.Migr
 	return s.item, nil
 }
 
+func (s *migrationRepoStub) Fail(_ context.Context, id string) (*migration.Migration, error) {
+	s.item.Status = "FAILED"
+	s.item.ID = id
+	return s.item, nil
+}
+
 func TestMigrationHandler_Get(t *testing.T) {
 	item := &migration.Migration{
 		ID:            "migration-001",

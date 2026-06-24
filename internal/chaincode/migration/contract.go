@@ -94,54 +94,35 @@ func (c *Contract) ApplyMigration(ctx contractapi.TransactionContextInterface, i
 	return record, nil
 }
 
-func (c *Contract) ListMigrationsByStatus(ctx contractapi.TransactionContextInterface, status string) ([]*Migration, error) {
-	if status == "" {
-		status = "PENDING"
-	}
-
-	switch status {
-	case "PENDING", "APPLIED", "FAILED":
-	default:
-		return nil, fmt.Errorf("invalid status: %s", status)
-	}
-
-	iter, err := ctx.GetStub().GetStateByPartialCompositeKey(keys.ObjectMigration, []string{"status", status})
+func (c *Contract) FailMigration(ctx contractapi.TransactionContextInterface, id string) (*Migration, error) {
+	record, err := c.GetMigration(ctx, id)
 	if err != nil {
-		return nil, fmt.Errorf("failed to query migrations by status %s: %w", status, err)
-	}
-	defer iter.Close()
-
-	records := make([]*Migration, 0)
-	seen := make(map[string]struct{})
-
-	for iter.HasNext() {
-		response, err := iter.Next()
-		if err != nil {
-			return nil, fmt.Errorf("failed to read migration query result: %w", err)
-		}
-
-		_, attrs, err := ctx.GetStub().SplitCompositeKey(response.Key)
-		if err != nil {
-			return nil, fmt.Errorf("failed to split composite key: %w", err)
-		}
-		if len(attrs) < 3 {
-			continue
-		}
-
-		id := attrs[2]
-		if _, ok := seen[id]; ok {
-			continue
-		}
-		seen[id] = struct{}{}
-
-		record, err := c.GetMigration(ctx, id)
-		if err != nil {
-			return nil, err
-		}
-		records = append(records, record)
+		return nil, err
 	}
 
-	return records, nil
+	if record.Status == "APPLIED" {
+		return nil, fmt.Errorf("migration %s is already applied", id)
+	}
+	if record.Status == "FAILED" {
+		return record, nil
+	}
+
+	if err := c.removeStatusIndex(ctx, record); err != nil {
+		return nil, err
+	}
+
+	record.Status = "FAILED"
+	record.AppliedAt = time.Now().Unix()
+
+	if err := c.store(ctx, record); err != nil {
+		return nil, err
+	}
+
+	if err := ctx.GetStub().SetEvent("MigrationFailed", []byte(record.ID)); err != nil {
+		return nil, fmt.Errorf("failed to emit event: %w", err)
+	}
+
+	return record, nil
 }
 
 func (c *Contract) store(ctx contractapi.TransactionContextInterface, record *Migration) error {

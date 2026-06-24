@@ -90,3 +90,19 @@ func (h *MigrationHandler) Apply(w http.ResponseWriter, r *http.Request) {
 
 	writeJSON(w, http.StatusOK, dto.APIResponse{Data: applied})
 }
+
+func (h *MigrationHandler) Fail(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	if id == "" {
+		writeError(w, http.StatusBadRequest, errMissingID)
+		return
+	}
+
+	failed, err := h.service.Fail(r.Context(), id)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err)
+		return
+	}
+
+	writeJSON(w, http.StatusOK, dto.APIResponse{Data: failed})
+}

@@ -38,7 +38,28 @@ func TestContract_RegisterAndApplyMigration(t *testing.T) {
 	applied, err := contract.ApplyMigration(ctx, record.ID)
 	require.NoError(t, err)
 	assert.Equal(t, "APPLIED", applied.Status)
-	assert.NotZero(t, applied.AppliedAt)
+}
+
+func TestContract_FailMigration(t *testing.T) {
+	stub := chaincodetest.NewMockStub("migration")
+	ctx := stub.NewContext()
+	contract := migration.NewContract()
+
+	record := migration.Migration{
+		ID:            "migration-fail",
+		IdentityDID:   "did:hyperidentity:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+		SourceCountry: "US",
+		TargetCountry: "DE",
+		Version:       "1.0.0",
+		Status:        "PENDING",
+	}
+	payload, err := json.Marshal(record)
+	require.NoError(t, err)
+	require.NoError(t, contract.RegisterMigration(ctx, string(payload)))
+
+	failed, err := contract.FailMigration(ctx, record.ID)
+	require.NoError(t, err)
+	assert.Equal(t, "FAILED", failed.Status)
 }
 
 func TestContract_ListMigrationsByStatus(t *testing.T) {

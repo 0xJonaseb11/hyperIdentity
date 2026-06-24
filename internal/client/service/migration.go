@@ -11,6 +11,7 @@ type MigrationRepository interface {
 	ListByStatus(ctx context.Context, status string) ([]*migration.Migration, error)
 	Register(ctx context.Context, item *migration.Migration) (*migration.Migration, error)
 	Apply(ctx context.Context, id string) (*migration.Migration, error)
+	Fail(ctx context.Context, id string) (*migration.Migration, error)
 }
 
 type MigrationService struct {
@@ -35,4 +36,8 @@ func (s *MigrationService) Register(ctx context.Context, item *migration.Migrati
 
 func (s *MigrationService) Apply(ctx context.Context, id string) (*migration.Migration, error) {
 	return s.repo.Apply(ctx, id)
+}
+
+func (s *MigrationService) Fail(ctx context.Context, id string) (*migration.Migration, error) {
+	return s.repo.Fail(ctx, id)
 }
