@@ -94,6 +94,37 @@ func (c *Contract) ApplyMigration(ctx contractapi.TransactionContextInterface, i
 	return record, nil
 }
 
+func (c *Contract) FailMigration(ctx contractapi.TransactionContextInterface, id string) (*Migration, error) {
+	record, err := c.GetMigration(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+
+	if record.Status == "APPLIED" {
+		return nil, fmt.Errorf("migration %s is already applied", id)
+	}
+	if record.Status == "FAILED" {
+		return record, nil
+	}
+
+	if err := c.removeStatusIndex(ctx, record); err != nil {
+		return nil, err
+	}
+
+	record.Status = "FAILED"
+	record.AppliedAt = time.Now().Unix()
+
+	if err := c.store(ctx, record); err != nil {
+		return nil, err
+	}
+
+	if err := ctx.GetStub().SetEvent("MigrationFailed", []byte(record.ID)); err != nil {
+		return nil, fmt.Errorf("failed to emit event: %w", err)
+	}
+
+	return record, nil
+}
+
 func (c *Contract) store(ctx contractapi.TransactionContextInterface, record *Migration) error {
 	data, err := json.Marshal(record)
 	if err != nil {

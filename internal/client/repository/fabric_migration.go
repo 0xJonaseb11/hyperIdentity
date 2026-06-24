@@ -66,3 +66,17 @@ func (r *FabricMigrationRepository) Apply(ctx context.Context, id string) (*migr
 
 	return &item, nil
 }
+
+func (r *FabricMigrationRepository) Fail(ctx context.Context, id string) (*migration.Migration, error) {
+	result, err := r.contract.SubmitTransaction(ctx, "FailMigration", id)
+	if err != nil {
+		return nil, fmt.Errorf("failed to submit FailMigration for %s: %w", id, err)
+	}
+
+	var item migration.Migration
+	if err := json.Unmarshal(result, &item); err != nil {
+		return nil, fmt.Errorf("failed to unmarshal failed migration %s: %w", id, err)
+	}
+
+	return &item, nil
+}
