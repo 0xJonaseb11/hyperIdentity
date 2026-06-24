@@ -330,11 +330,23 @@ docker --version
 docker compose version
 ```
 
+### Multi-org endorsement (optional)
+
+Cross-border migrations can require multiple org signatures. Policy templates live in `configs/fabric/endorsement/`.
+
+Deploy with a custom signature policy:
+
+```bash
+export FABRIC_SIGNATURE_POLICY="AND('Org1MSP.member','Org2MSP.member')"
+make deploy
+```
+
+Requires a multi-org Fabric network (extend test-network to Org2 before using this policy).
+
 ## Roadmap (not yet implemented)
 
-- Full migration contract workflows
-- Production-grade multi-org endorsement policies
-- GitHub Actions CI (`ci/lint` branch)
+- Production-grade multi-org endorsement policies (config templates in `configs/fabric/endorsement/`)
+- State-based endorsement on migration keys at runtime
 
 ## Contributing
 
