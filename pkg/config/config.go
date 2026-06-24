@@ -23,11 +23,11 @@ type FabricConfig struct {
 }
 
 type Config struct {
-	Port            int           `yaml:"port" validate:"required,min=1024,max=65535"`
-	RedisURL        string        `yaml:"redis_url" validate:"required"`
-	CacheTTL        time.Duration `yaml:"cache_ttl" validate:"required"`
-	MaxConnections  int           `yaml:"max_connections" validate:"min=10"`
-	Timeout         time.Duration `yaml:"timeout" validate:"required"`
+	Port              int           `yaml:"port" validate:"required,min=1024,max=65535"`
+	RedisURL          string        `yaml:"redis_url" validate:"required"`
+	CacheTTL          time.Duration `yaml:"cache_ttl" validate:"required"`
+	MaxConnections    int           `yaml:"max_connections" validate:"min=10"`
+	Timeout           time.Duration `yaml:"timeout" validate:"required"`
 	SanctionsAPIURL   string        `yaml:"sanctions_api_url" validate:"required,url"`
 	SanctionsAPIKey   string        `yaml:"sanctions_api_key"`
 	SanctionsEnabled  bool          `yaml:"sanctions_enabled"`
@@ -36,9 +36,9 @@ type Config struct {
 	MetricsPort       int           `yaml:"metrics_port" validate:"omitempty,min=1024,max=65535"`
 	IPFSAPIURL        string        `yaml:"ipfs_api_url" validate:"omitempty,url"`
 	IPFSEnabled       bool          `yaml:"ipfs_enabled"`
-	APIKey          string        `yaml:"api_key"`
-	RateLimitRPS    float64       `yaml:"rate_limit_rps"`
-	Fabric          FabricConfig  `yaml:"fabric" validate:"required"`
+	APIKey            string        `yaml:"api_key"`
+	RateLimitRPS      float64       `yaml:"rate_limit_rps"`
+	Fabric            FabricConfig  `yaml:"fabric" validate:"required"`
 }
 
 func Load(path string) (*Config, error) {

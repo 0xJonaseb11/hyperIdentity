@@ -9,12 +9,12 @@ type IssueIdentityRequest struct {
 }
 
 type IssueCredentialRequest struct {
-	ID               string `json:"id" validate:"required"`
-	HolderDID        string `json:"holderDid" validate:"required"`
-	IssuerDID        string `json:"issuerDid" validate:"required"`
-	Type             string `json:"type" validate:"required"`
-	DocumentHash     string `json:"documentHash"`
-	DocumentBase64   string `json:"documentBase64"`
+	ID             string `json:"id" validate:"required"`
+	HolderDID      string `json:"holderDid" validate:"required"`
+	IssuerDID      string `json:"issuerDid" validate:"required"`
+	Type           string `json:"type" validate:"required"`
+	DocumentHash   string `json:"documentHash"`
+	DocumentBase64 string `json:"documentBase64"`
 }
 
 type VerifyIdentityRequest struct {
