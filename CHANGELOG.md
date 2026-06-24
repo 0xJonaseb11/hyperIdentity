@@ -4,6 +4,28 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-06-24
+
+### Added
+
+- Docker CLI PATH resolution for macOS (`scripts/lib/docker-path.sh`, `scripts/compose.sh`)
+- Fabric binary preflight (`make check-fabric-bin`) and `network.sh prereq` in setup
+- Migration list route restoration: `GET /api/v1/migrations` with chaincode `ListMigrationsByStatus`
+- Org2 validation (`make check-org2`) and cross-border deploy (`make deploy-cross-border`)
+- Credential issuance with optional `documentBase64` uploads to IPFS when `ipfs_enabled`
+- `IssuedCredential` API response includes `ipfsCid` when document is stored on IPFS
+
+### Changed
+
+- `scripts/deploy.sh` uses `-ccl go` (not `golang`)
+- Setup validates Org1 and Org2 crypto material
+- README phase table, API reference, scripts, and examples updated for v0.7.0
+
+### Fixed
+
+- Migration list endpoint and repository `ListByStatus` missing after IPFS merge
+- Docker check false "not installed" when CLI exists but is not on PATH
+
 ## [0.6.0] - 2026-06-24
 
 ### Added
