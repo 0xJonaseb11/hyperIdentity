@@ -19,6 +19,8 @@ Cross-border digital identity and credential verification platform built on Hype
 | 10 | Migration endorsement policy REST API | Done |
 | 11 | Org2 gateway client + cross-border apply integration tests | Done |
 | 12 | Dual-org migration apply via state endorsement orchestration | Done |
+| 13 | Fabric integration CI workflow | Planned |
+| 14 | Production deployment guide | Done |
 
 **Version:** 0.8.2 (see [CHANGELOG.md](CHANGELOG.md))
 
@@ -448,6 +450,55 @@ make deploy
 ```
 
 Requires both orgs on the channel (default test-network setup). Cross-border migrations (`sourceCountry` ≠ `targetCountry`) also get per-key state endorsement at registration via `RegisterMigration`.
+
+## Production deployment
+
+HyperIdentity production splits into **stateless API** (Redis + HTTP) and **Fabric connectivity** (gateway identity, TLS material, peer endpoints). The API does not embed a Fabric peer; it connects to your organization's gateway peer(s).
+
+### Prerequisites
+
+| Component | Requirement |
+|-----------|-------------|
+| Fabric | Channel with deployed `hyperidentity` chaincode; Org1 + Org2 for cross-border |
+| Redis | Persistent deployment (AOF/RDB or managed Redis) |
+| API secrets | `API_KEY`, `SANCTIONS_API_KEY`, Fabric cert/key paths or mounted secrets |
+| TLS | Mutual TLS between API and Fabric peers; terminate HTTP TLS at ingress |
+
+### Kubernetes (reference manifests)
+
+```bash
+make docker-build
+make k8s-apply
+```
+
+Manifests live in `deployments/kubernetes/`. Before production:
+
+1. Replace `hyperidentity/api:latest` with your registry image and digest-pinned tag.
+2. Mount Fabric MSP material via **Secrets** (never commit certs/keys to git).
+3. Inject env overrides: `FABRIC_CERT_PATH`, `FABRIC_KEY_PATH`, `FABRIC_TLS_CERT_PATH`, `FABRIC_PEER_ENDPOINT`, `FABRIC_ORG2_*` when cross-border apply is required.
+4. Set `api_key` in ConfigMap/Secret and enforce auth on all `/api/v1/*` routes.
+5. Scale API replicas horizontally; use a single Redis with persistence or a managed cache.
+
+### Environment hardening
+
+| Setting | Production guidance |
+|---------|---------------------|
+| `api_key` | Required; rotate via secret manager |
+| `rate_limit_rps` | Tune per ingress capacity (default 100) |
+| `sanctions_enabled` | Enable with live oracle URL and key |
+| `metrics_enabled` | Enable; scrape `:9090/metrics` from Prometheus |
+| `ipfs_enabled` | Enable only when IPFS cluster is production-grade |
+
+### Fabric operations
+
+- Deploy chaincode with `make deploy-cross-border` (or `FABRIC_SIGNATURE_POLICY`) before serving cross-border migrations.
+- Increment `FABRIC_CC_SEQUENCE` on every chaincode upgrade; run integration tests after deploy.
+- Org2 gateway env vars must be set on API pods that submit cross-border migration apply/fail transactions.
+- Backup CouchDB peer state and private data collections per your jurisdiction's retention policy.
+
+### Hosted API without Fabric
+
+The API can run on platforms like Render for **health/metrics demos** only. Fabric gateway requires access to peer endpoints and MSP material on the same network as peers; run the API adjacent to Fabric (same VPC/K8s cluster), not on ephemeral serverless hosts without peer connectivity.
 
 ## Contributing
 
