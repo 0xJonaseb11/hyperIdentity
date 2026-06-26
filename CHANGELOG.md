@@ -4,6 +4,24 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-06-26
+
+### Added
+
+- `GET /api/v1/migrations/{id}/endorsement` returns MSP IDs required to endorse updates to a migration
+- Optional Org2 Fabric Gateway client in bootstrap when `fabric_org2` or `FABRIC_ORG2_*` env vars are set
+- `pkg/fabric.GatewayConfigFrom` helper for shared gateway config mapping
+- Fabric integration tests: domestic migration apply (Org1), cross-border apply rejection (Org1-only), Org2 read of cross-border migrations
+- Migration integration tests for cross-border endorsement policy and list-by-status
+- `FabricMigrationRepository.GetEndorsementPolicy` gateway query
+- Org2 gateway harness helper (`newOrg2GatewayContract`, `newOrg2MigrationRepository`)
+
+### Changed
+
+- OpenAPI spec updated to 0.8.0 with credential `documentBase64`, migration fail route, and endorsement endpoint
+- `.env.example` documents `FABRIC_ORG2_MSP_ID` and Org2 peer paths
+- Integration harness uses `fabric.GatewayConfigFrom`
+
 ## [0.8.0] - 2026-06-25
 
 ### Added
