@@ -3,7 +3,6 @@
 package fabric_integration_test
 
 import (
-	"context"
 	"os"
 	"testing"
 	"time"
@@ -32,25 +31,25 @@ func loadConfig(t *testing.T) *config.Config {
 
 func newGatewayContract(t *testing.T) gateway.Contract {
 	t.Helper()
+	return newGatewayContractFromFabric(t, loadConfig(t).Fabric)
+}
 
-	cfg := loadConfig(t)
+func newGatewayContractFromFabric(t *testing.T, fabricCfg config.FabricConfig) gateway.Contract {
+	t.Helper()
 
 	connectCfg := fabric.ConnectConfig{
-		MSPID:        cfg.Fabric.MSPID,
-		CertPath:     cfg.Fabric.CertPath,
-		KeyPath:      cfg.Fabric.KeyPath,
-		TLSCertPath:  cfg.Fabric.TLSCertPath,
-		PeerEndpoint: cfg.Fabric.PeerEndpoint,
-		GatewayPeer:  cfg.Fabric.GatewayPeer,
+		MSPID:        fabricCfg.MSPID,
+		CertPath:     fabricCfg.CertPath,
+		KeyPath:      fabricCfg.KeyPath,
+		TLSCertPath:  fabricCfg.TLSCertPath,
+		PeerEndpoint: fabricCfg.PeerEndpoint,
+		GatewayPeer:  fabricCfg.GatewayPeer,
 		Timeouts: fabric.TimeoutConfig{
 			Evaluate: 5 * time.Second,
 			Endorse:  15 * time.Second,
 			Submit:   10 * time.Second,
 		},
 	}
-
-	_, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-	defer cancel()
 
 	gw, err := fabric.Connect(connectCfg)
 	if err != nil {
@@ -59,15 +58,31 @@ func newGatewayContract(t *testing.T) gateway.Contract {
 	t.Cleanup(func() { _ = gw.Close() })
 
 	client, err := gateway.NewClient(gw, gateway.Config{
-		MSPID:        cfg.Fabric.MSPID,
-		ChannelName:  cfg.Fabric.ChannelName,
-		ContractName: cfg.Fabric.ContractName,
+		MSPID:        fabricCfg.MSPID,
+		ChannelName:  fabricCfg.ChannelName,
+		ContractName: fabricCfg.ContractName,
 	})
 	if err != nil {
 		t.Fatalf("failed to create gateway client: %v", err)
 	}
 
 	return client.Contract()
+}
+
+func newOrg2GatewayContract(t *testing.T) gateway.Contract {
+	t.Helper()
+
+	cfg := loadConfig(t)
+	if cfg.FabricOrg2 == nil {
+		t.Skip("org2 fabric config not set")
+	}
+
+	return newGatewayContractFromFabric(t, *cfg.FabricOrg2)
+}
+
+func newMigrationRepository(t *testing.T) *repository.FabricMigrationRepository {
+	t.Helper()
+	return repository.NewFabricMigrationRepository(newGatewayContract(t))
 }
 
 func newIdentityRepository(t *testing.T) *repository.FabricIdentityRepository {

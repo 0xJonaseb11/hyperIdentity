@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: HyperIdentity API
-  version: 0.3.0
+  version: 0.8.0
 servers:
   - url: http://localhost:8080
 paths:
@@ -44,6 +44,12 @@ paths:
   /api/v1/credentials:
     post:
       summary: Issue credential
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IssueCredentialRequest"
       responses:
         "201":
           description: Created
@@ -131,6 +137,18 @@ paths:
       responses:
         "200":
           description: Migration applied
+  /api/v1/migrations/{id}/fail:
+    post:
+      summary: Mark migration as failed
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Migration failed
   /api/v1/documents:
     post:
       summary: Store document on IPFS
@@ -176,6 +194,23 @@ components:
           type: integer
         nationality:
           type: string
+    IssueCredentialRequest:
+      type: object
+      required: [id, holderDid, issuerDid, type]
+      properties:
+        id:
+          type: string
+        holderDid:
+          type: string
+        issuerDid:
+          type: string
+        type:
+          type: string
+        documentHash:
+          type: string
+        documentBase64:
+          type: string
+          description: Base64-encoded document stored on IPFS when ipfs_enabled
     RegisterMigrationRequest:
       type: object
       required: [id, identityDid, sourceCountry, targetCountry, version]
