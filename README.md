@@ -16,8 +16,10 @@ Cross-border digital identity and credential verification platform built on Hype
 | 7 | Migration list/fail, CouchDB index, endorsement templates | Done |
 | 8 | Deploy hardening, Org2 cross-border deploy, credential IPFS | Done |
 | 9 | State-based endorsement on migration keys at runtime | Done |
+| 10 | Migration endorsement policy REST API | Done |
+| 11 | Org2 gateway client + cross-border apply integration tests | Done |
 
-**Version:** 0.8.0 (see [CHANGELOG.md](CHANGELOG.md))
+**Version:** 0.8.1 (see [CHANGELOG.md](CHANGELOG.md))
 
 ## Features supported now
 
@@ -44,7 +46,7 @@ Cross-border digital identity and credential verification platform built on Hype
 ### Client layer
 
 - YAML config loader with validation and environment overrides
-- Fabric Gateway connection (TLS + X.509 identity)
+- Fabric Gateway connection (TLS + X.509 identity); optional second gateway for Org2 (`fabric_org2` / `FABRIC_ORG2_*`)
 - Fabric-backed identity, credential, and migration repositories
 - Redis read-through cache for identity lookups (5-minute TTL, configurable)
 - Sanctions oracle HTTP client with 24h Redis cache
@@ -66,6 +68,7 @@ Cross-border digital identity and credential verification platform built on Hype
 | POST | `/api/v1/verifications` | Verify identity (+ sanctions when enabled) |
 | GET | `/api/v1/migrations` | List migrations by `status` query (default `PENDING`) |
 | GET | `/api/v1/migrations/{id}` | Get migration |
+| GET | `/api/v1/migrations/{id}/endorsement` | Get MSP IDs required to endorse updates to this migration |
 | POST | `/api/v1/migrations` | Register migration |
 | POST | `/api/v1/migrations/{id}/apply` | Apply migration |
 | POST | `/api/v1/migrations/{id}/fail` | Fail migration |
@@ -280,6 +283,7 @@ curl -X POST http://localhost:8080/api/v1/migrations \
   }'
 
 curl "http://localhost:8080/api/v1/migrations?status=PENDING"
+curl "http://localhost:8080/api/v1/migrations/migration-001/endorsement"
 curl -X POST "http://localhost:8080/api/v1/migrations/migration-001/apply"
 curl -X POST "http://localhost:8080/api/v1/migrations/migration-001/fail"
 ```
@@ -384,11 +388,13 @@ Requires a running Fabric test-network with deployed chaincode:
 
 ```bash
 make setup
-make deploy
+make deploy-cross-border
 make integration-test
 ```
 
-Tests use the `fabric_integration` build tag and skip gracefully when Fabric is unreachable.
+For Org2 gateway tests, uncomment `FABRIC_ORG2_*` paths in `.env` (see `.env.example`).
+
+Tests use the `fabric_integration` build tag and skip gracefully when Fabric is unreachable. Cross-border apply tests expect Org1-only submit to fail when state endorsement requires both orgs.
 
 ## Troubleshooting
 
