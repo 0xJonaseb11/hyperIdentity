@@ -39,6 +39,7 @@ type Config struct {
 	APIKey            string        `yaml:"api_key"`
 	RateLimitRPS      float64       `yaml:"rate_limit_rps"`
 	Fabric            FabricConfig  `yaml:"fabric" validate:"required"`
+	FabricOrg2        *FabricConfig `yaml:"fabric_org2"`
 }
 
 func Load(path string) (*Config, error) {
@@ -76,6 +77,11 @@ func Load(path string) (*Config, error) {
 	}
 
 	validate := validator.New()
+	if cfg.FabricOrg2 != nil {
+		if err := validate.Struct(cfg.FabricOrg2); err != nil {
+			return nil, fmt.Errorf("invalid fabric_org2 config: %w", err)
+		}
+	}
 	if err := validate.Struct(&cfg); err != nil {
 		return nil, fmt.Errorf("invalid config: %w", err)
 	}
@@ -137,5 +143,69 @@ func applyEnvOverrides(cfg *Config) {
 	}
 	if v := os.Getenv("IPFS_ENABLED"); v == "true" {
 		cfg.IPFSEnabled = true
+	}
+
+	applyFabricOrg2EnvOverrides(cfg)
+}
+
+func applyFabricOrg2EnvOverrides(cfg *Config) {
+	envKeys := []string{
+		"FABRIC_ORG2_MSP_ID",
+		"FABRIC_ORG2_CERT_PATH",
+		"FABRIC_ORG2_KEY_PATH",
+		"FABRIC_ORG2_TLS_CERT_PATH",
+		"FABRIC_ORG2_PEER_ENDPOINT",
+		"FABRIC_ORG2_GATEWAY_PEER",
+		"FABRIC_ORG2_CHANNEL_NAME",
+		"FABRIC_ORG2_CONTRACT_NAME",
+	}
+
+	anySet := false
+	for _, key := range envKeys {
+		if os.Getenv(key) != "" {
+			anySet = true
+			break
+		}
+	}
+
+	if !anySet && cfg.FabricOrg2 == nil {
+		return
+	}
+
+	if cfg.FabricOrg2 == nil {
+		cfg.FabricOrg2 = &FabricConfig{}
+	}
+
+	org2 := cfg.FabricOrg2
+
+	if v := os.Getenv("FABRIC_ORG2_MSP_ID"); v != "" {
+		org2.MSPID = v
+	} else if org2.MSPID == "" {
+		org2.MSPID = "Org2MSP"
+	}
+	if v := os.Getenv("FABRIC_ORG2_CERT_PATH"); v != "" {
+		org2.CertPath = v
+	}
+	if v := os.Getenv("FABRIC_ORG2_KEY_PATH"); v != "" {
+		org2.KeyPath = v
+	}
+	if v := os.Getenv("FABRIC_ORG2_TLS_CERT_PATH"); v != "" {
+		org2.TLSCertPath = v
+	}
+	if v := os.Getenv("FABRIC_ORG2_PEER_ENDPOINT"); v != "" {
+		org2.PeerEndpoint = v
+	}
+	if v := os.Getenv("FABRIC_ORG2_GATEWAY_PEER"); v != "" {
+		org2.GatewayPeer = v
+	}
+	if v := os.Getenv("FABRIC_ORG2_CHANNEL_NAME"); v != "" {
+		org2.ChannelName = v
+	} else if org2.ChannelName == "" {
+		org2.ChannelName = cfg.Fabric.ChannelName
+	}
+	if v := os.Getenv("FABRIC_ORG2_CONTRACT_NAME"); v != "" {
+		org2.ContractName = v
+	} else if org2.ContractName == "" {
+		org2.ContractName = cfg.Fabric.ContractName
 	}
 }

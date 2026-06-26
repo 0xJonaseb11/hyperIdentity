@@ -94,3 +94,17 @@ func (r *FabricMigrationRepository) ListByStatus(ctx context.Context, status str
 
 	return items, nil
 }
+
+func (r *FabricMigrationRepository) GetEndorsementPolicy(ctx context.Context, id string) ([]string, error) {
+	result, err := r.contract.EvaluateTransaction(ctx, "GetMigrationEndorsementPolicy", id)
+	if err != nil {
+		return nil, fmt.Errorf("failed to evaluate GetMigrationEndorsementPolicy for %s: %w", id, err)
+	}
+
+	var orgs []string
+	if err := json.Unmarshal(result, &orgs); err != nil {
+		return nil, fmt.Errorf("failed to unmarshal endorsement policy for %s: %w", id, err)
+	}
+
+	return orgs, nil
+}
