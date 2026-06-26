@@ -103,7 +103,7 @@ func TestDomesticMigrationApplyOrg1(t *testing.T) {
 }
 
 func TestCrossBorderApplyRejectsOrg1Only(t *testing.T) {
-	repo := newMigrationRepository(t)
+	repo := newOrg1OnlyMigrationRepository(t)
 	ctx := context.Background()
 
 	id := fmt.Sprintf("migration-xborder-apply-%d", time.Now().UnixNano())
@@ -125,6 +125,28 @@ func TestCrossBorderApplyRejectsOrg1Only(t *testing.T) {
 
 	_, err = repo.Apply(ctx, id)
 	require.Error(t, err)
+}
+
+func TestCrossBorderApplySucceedsWithDualOrg(t *testing.T) {
+	repo := newMigrationRepository(t)
+	ctx := context.Background()
+
+	id := fmt.Sprintf("migration-xborder-success-%d", time.Now().UnixNano())
+	item := &migration.Migration{
+		ID:            id,
+		IdentityDID:   "did:hyperidentity:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+		SourceCountry: "US",
+		TargetCountry: "GB",
+		Version:       "1.0.0",
+		Status:        "PENDING",
+	}
+
+	_, err := repo.Register(ctx, item)
+	require.NoError(t, err)
+
+	applied, err := repo.Apply(ctx, id)
+	require.NoError(t, err)
+	assert.Equal(t, "APPLIED", applied.Status)
 }
 
 func TestOrg2GatewayReadsCrossBorderMigration(t *testing.T) {

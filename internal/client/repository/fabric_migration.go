@@ -54,7 +54,7 @@ func (r *FabricMigrationRepository) Register(ctx context.Context, item *migratio
 }
 
 func (r *FabricMigrationRepository) Apply(ctx context.Context, id string) (*migration.Migration, error) {
-	result, err := r.contract.SubmitTransaction(ctx, "ApplyMigration", id)
+	result, err := r.submitStateUpdate(ctx, id, "ApplyMigration")
 	if err != nil {
 		return nil, fmt.Errorf("failed to submit ApplyMigration for %s: %w", id, err)
 	}
@@ -68,7 +68,7 @@ func (r *FabricMigrationRepository) Apply(ctx context.Context, id string) (*migr
 }
 
 func (r *FabricMigrationRepository) Fail(ctx context.Context, id string) (*migration.Migration, error) {
-	result, err := r.contract.SubmitTransaction(ctx, "FailMigration", id)
+	result, err := r.submitStateUpdate(ctx, id, "FailMigration")
 	if err != nil {
 		return nil, fmt.Errorf("failed to submit FailMigration for %s: %w", id, err)
 	}
@@ -79,6 +79,19 @@ func (r *FabricMigrationRepository) Fail(ctx context.Context, id string) (*migra
 	}
 
 	return &item, nil
+}
+
+func (r *FabricMigrationRepository) submitStateUpdate(ctx context.Context, id, txName string) ([]byte, error) {
+	orgs, err := r.GetEndorsementPolicy(ctx, id)
+	if err != nil {
+		return nil, fmt.Errorf("failed to resolve endorsement policy for %s: %w", id, err)
+	}
+
+	if len(orgs) > 0 {
+		return r.contract.SubmitTransactionWithOrgs(ctx, orgs, txName, id)
+	}
+
+	return r.contract.SubmitTransaction(ctx, txName, id)
 }
 
 func (r *FabricMigrationRepository) ListByStatus(ctx context.Context, status string) ([]*migration.Migration, error) {
