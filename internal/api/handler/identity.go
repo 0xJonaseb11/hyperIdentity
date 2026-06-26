@@ -55,3 +55,19 @@ func (h *IdentityHandler) Issue(w http.ResponseWriter, r *http.Request) {
 
 	writeJSON(w, http.StatusCreated, dto.APIResponse{Data: item})
 }
+
+func (h *IdentityHandler) Erase(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	if id == "" {
+		writeError(w, http.StatusBadRequest, errMissingID)
+		return
+	}
+
+	item, err := h.service.Erase(r.Context(), id)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err)
+		return
+	}
+
+	writeJSON(w, http.StatusOK, dto.APIResponse{Data: item})
+}

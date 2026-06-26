@@ -19,8 +19,9 @@ Cross-border digital identity and credential verification platform built on Hype
 | 10 | Migration endorsement policy REST API | Done |
 | 11 | Org2 gateway client + cross-border apply integration tests | Done |
 | 12 | Dual-org migration apply via state endorsement orchestration | Done |
+| 15 | GDPR erasure + credential selective disclosure proofs | Done |
 
-**Version:** 0.8.1 (see [CHANGELOG.md](CHANGELOG.md))
+**Version:** 0.8.5 (see [CHANGELOG.md](CHANGELOG.md))
 
 ## Features supported now
 
@@ -65,7 +66,9 @@ Cross-border digital identity and credential verification platform built on Hype
 | GET | `/ready` | Readiness (Redis + Fabric connectivity) |
 | GET | `/api/v1/identities/{id}` | Get public identity |
 | POST | `/api/v1/identities` | Issue identity |
+| POST | `/api/v1/identities/{id}/erase` | GDPR erasure (purge PII, minimize public state) |
 | GET | `/api/v1/credentials/{id}` | Get credential |
+| GET | `/api/v1/credentials/disclosure-proof` | Merkle disclosure proof for batch credential (`batchId`, `leafIndex`) |
 | POST | `/api/v1/credentials` | Issue credential (`documentHash` and/or `documentBase64` for IPFS upload) |
 | POST | `/api/v1/verifications` | Verify identity (+ sanctions when enabled) |
 | GET | `/api/v1/migrations` | List migrations by `status` query (default `PENDING`) |

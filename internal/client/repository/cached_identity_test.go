@@ -46,6 +46,10 @@ func (s *stubIdentityStore) Issue(_ context.Context, input *identity.IssueInput)
 	return &identity.Identity{ID: input.ID, Nationality: input.Nationality, Status: "ACTIVE"}, nil
 }
 
+func (s *stubIdentityStore) Erase(_ context.Context, id string) (*identity.Identity, error) {
+	return &identity.Identity{ID: id, Status: "INACTIVE"}, nil
+}
+
 func TestCachedIdentityRepository_GetUsesCache(t *testing.T) {
 	item := &identity.Identity{ID: testDID, Nationality: "US", Status: "ACTIVE"}
 	payload, err := json.Marshal(item)

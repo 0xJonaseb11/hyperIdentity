@@ -46,6 +46,23 @@ func (s *identityRepoStub) Issue(_ context.Context, input *identity.IssueInput) 
 	}, nil
 }
 
+func (s *identityRepoStub) Erase(_ context.Context, _ string) (*identity.Identity, error) {
+	s.item = &identity.Identity{ID: testDID, Status: "INACTIVE"}
+	return s.item, nil
+}
+
+func TestIdentityHandler_Erase(t *testing.T) {
+	repo := &identityRepoStub{item: &identity.Identity{ID: testDID, Nationality: "US", Status: "ACTIVE"}}
+	h := handler.NewIdentityHandler(service.NewIdentityService(repo))
+
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/identities/"+testDID+"/erase", nil)
+	req.SetPathValue("id", testDID)
+	rec := httptest.NewRecorder()
+
+	h.Erase(rec, req)
+	assert.Equal(t, http.StatusOK, rec.Code)
+}
+
 func TestIdentityHandler_Get(t *testing.T) {
 	repo := &identityRepoStub{item: &identity.Identity{ID: testDID, Nationality: "US", Status: "ACTIVE"}}
 	h := handler.NewIdentityHandler(service.NewIdentityService(repo))

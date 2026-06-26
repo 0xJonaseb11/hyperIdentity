@@ -55,10 +55,11 @@ func (c *Contract) IssueCredentialBatch(ctx contractapi.TransactionContextInterf
 	}
 
 	batch := CredentialBatch{
-		ID:       keys.MakeKey("batch", root),
-		RootHash: root,
-		Count:    len(creds),
-		IssuedAt: time.Now().Unix(),
+		ID:             keys.MakeKey("batch", root),
+		RootHash:       root,
+		Count:          len(creds),
+		IssuedAt:       time.Now().Unix(),
+		DocumentHashes: hashes,
 	}
 
 	data, err := json.Marshal(batch)
@@ -92,6 +93,55 @@ func (c *Contract) GetCredential(ctx contractapi.TransactionContextInterface, id
 	}
 
 	return &cred, nil
+}
+
+func (c *Contract) GetCredentialBatch(ctx contractapi.TransactionContextInterface, batchID string) (*CredentialBatch, error) {
+	if batchID == "" {
+		return nil, fmt.Errorf("batch id is required")
+	}
+
+	data, err := ctx.GetStub().GetState(batchID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to read batch %s: %w", batchID, err)
+	}
+	if data == nil {
+		return nil, fmt.Errorf("batch %s not found", batchID)
+	}
+
+	var batch CredentialBatch
+	if err := json.Unmarshal(data, &batch); err != nil {
+		return nil, fmt.Errorf("failed to unmarshal batch %s: %w", batchID, err)
+	}
+
+	return &batch, nil
+}
+
+func (c *Contract) GetBatchDisclosureProof(ctx contractapi.TransactionContextInterface, batchID string, leafIndex int) (*DisclosureProof, error) {
+	batch, err := c.GetCredentialBatch(ctx, batchID)
+	if err != nil {
+		return nil, err
+	}
+
+	if len(batch.DocumentHashes) == 0 {
+		return nil, fmt.Errorf("batch %s has no document hashes", batchID)
+	}
+
+	leaf, path, root, err := crypto.MerkleProof(batch.DocumentHashes, leafIndex)
+	if err != nil {
+		return nil, fmt.Errorf("failed to build merkle proof for batch %s: %w", batchID, err)
+	}
+
+	if root != batch.RootHash {
+		return nil, fmt.Errorf("merkle root mismatch for batch %s", batchID)
+	}
+
+	return &DisclosureProof{
+		BatchID:   batch.ID,
+		RootHash:  batch.RootHash,
+		Leaf:      leaf,
+		Path:      path,
+		LeafIndex: leafIndex,
+	}, nil
 }
 
 func (c *Contract) issueOne(ctx contractapi.TransactionContextInterface, cred *Credential) error {

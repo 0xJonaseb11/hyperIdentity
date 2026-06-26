@@ -34,6 +34,10 @@ func (s *verifyRepoStub) Issue(_ context.Context, input *identity.IssueInput) (*
 	return &identity.Identity{ID: input.ID, Nationality: input.Nationality, Status: "ACTIVE"}, nil
 }
 
+func (s *verifyRepoStub) Erase(_ context.Context, id string) (*identity.Identity, error) {
+	return &identity.Identity{ID: id, Status: "INACTIVE"}, nil
+}
+
 type sanctionsStub struct {
 	listed bool
 }

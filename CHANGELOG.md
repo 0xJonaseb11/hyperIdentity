@@ -4,6 +4,16 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+## [0.8.5] - 2026-06-26
+
+### Added
+
+- `POST /api/v1/identities/{id}/erase` GDPR right-to-erasure (purges PII collection, minimizes public identity)
+- Chaincode `EraseIdentity` with `IdentityErased` event
+- Credential batches store `documentHashes` for selective disclosure
+- Chaincode `GetBatchDisclosureProof` and `GET /api/v1/credentials/disclosure-proof`
+- `crypto.MerkleProof` for Merkle sibling paths
+
 ## [0.8.2] - 2026-06-26
 
 ### Added

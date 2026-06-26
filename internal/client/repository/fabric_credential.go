@@ -52,3 +52,17 @@ func (r *FabricCredentialRepository) Issue(ctx context.Context, item *credential
 
 	return r.Get(ctx, item.ID)
 }
+
+func (r *FabricCredentialRepository) GetBatchDisclosureProof(ctx context.Context, batchID string, leafIndex int) (*credential.DisclosureProof, error) {
+	result, err := r.contract.EvaluateTransaction(ctx, "GetBatchDisclosureProof", batchID, fmt.Sprintf("%d", leafIndex))
+	if err != nil {
+		return nil, fmt.Errorf("failed to evaluate GetBatchDisclosureProof for %s: %w", batchID, err)
+	}
+
+	var proof credential.DisclosureProof
+	if err := json.Unmarshal(result, &proof); err != nil {
+		return nil, fmt.Errorf("failed to unmarshal disclosure proof for %s: %w", batchID, err)
+	}
+
+	return &proof, nil
+}

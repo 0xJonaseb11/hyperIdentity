@@ -14,10 +14,19 @@ type Credential struct {
 }
 
 type CredentialBatch struct {
-	ID       string `json:"id"`
-	RootHash string `json:"rootHash"`
-	Count    int    `json:"count"`
-	IssuedAt int64  `json:"issuedAt"`
+	ID             string   `json:"id"`
+	RootHash       string   `json:"rootHash"`
+	Count          int      `json:"count"`
+	IssuedAt       int64    `json:"issuedAt"`
+	DocumentHashes []string `json:"documentHashes"`
+}
+
+type DisclosureProof struct {
+	BatchID   string   `json:"batchId"`
+	RootHash  string   `json:"rootHash"`
+	Leaf      string   `json:"leaf"`
+	Path      []string `json:"path"`
+	LeafIndex int      `json:"leafIndex"`
 }
 
 func (c *Credential) Validate() error {

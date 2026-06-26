@@ -72,6 +72,38 @@ func TestIdentityContract_SuspendIdentity(t *testing.T) {
 	assert.Equal(t, "SUSPENDED", stored.Status)
 }
 
+func TestIdentityContract_EraseIdentity(t *testing.T) {
+	stub := chaincodetest.NewMockStub("identity")
+	ctx := stub.NewContext()
+	contract := identity.NewContract()
+
+	payload, err := json.Marshal(map[string]any{
+		"id": testDID,
+		"legalName": map[string]any{
+			"givenNames": []string{"Jane"},
+			"familyName": "Doe",
+		},
+		"birthDate":   int64(631152000),
+		"nationality": "US",
+		"status":      "ACTIVE",
+	})
+	require.NoError(t, err)
+	require.NoError(t, contract.IssueIdentity(ctx, string(payload)))
+	require.NoError(t, contract.EraseIdentity(ctx, testDID))
+
+	stored, err := contract.GetIdentity(ctx, testDID)
+	require.NoError(t, err)
+	assert.Equal(t, "INACTIVE", stored.Status)
+	assert.Empty(t, stored.Nationality)
+
+	_, err = contract.GetIdentityPII(ctx, testDID)
+	assert.Error(t, err)
+
+	erased, ok := stub.Event("IdentityErased")
+	require.True(t, ok)
+	assert.Equal(t, testDID, string(erased))
+}
+
 func TestIdentity_Validate(t *testing.T) {
 	tests := []struct {
 		name    string

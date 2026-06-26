@@ -11,6 +11,7 @@ import (
 type CredentialRepository interface {
 	Get(ctx context.Context, id string) (*credential.Credential, error)
 	Issue(ctx context.Context, item *credential.Credential) (*credential.Credential, error)
+	GetBatchDisclosureProof(ctx context.Context, batchID string, leafIndex int) (*credential.DisclosureProof, error)
 }
 
 type IssuedCredential struct {
@@ -60,4 +61,8 @@ func (s *CredentialService) Issue(ctx context.Context, item *credential.Credenti
 		Credential: issued,
 		IPFSCID:    ipfsCID,
 	}, nil
+}
+
+func (s *CredentialService) GetDisclosureProof(ctx context.Context, batchID string, leafIndex int) (*credential.DisclosureProof, error) {
+	return s.repo.GetBatchDisclosureProof(ctx, batchID, leafIndex)
 }
