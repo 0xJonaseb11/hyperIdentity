@@ -20,7 +20,7 @@ Cross-border digital identity and credential verification platform built on Hype
 | 11 | Org2 gateway client + cross-border apply integration tests | Done |
 | 12 | Dual-org migration apply via state endorsement orchestration | Done |
 
-**Version:** 0.8.1 (see [CHANGELOG.md](CHANGELOG.md))
+**Version:** 0.8.2 (see [CHANGELOG.md](CHANGELOG.md))
 
 ## Features supported now
 
