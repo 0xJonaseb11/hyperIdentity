@@ -4,6 +4,12 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+## [0.8.3] - 2026-06-26
+
+### Added
+
+- README production deployment guide (Kubernetes, secrets, Fabric ops, hardening)
+
 ## [0.8.2] - 2026-06-26
 
 ### Added
