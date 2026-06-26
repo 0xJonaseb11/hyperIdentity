@@ -4,6 +4,19 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-06-25
+
+### Added
+
+- State-based endorsement on migration keys at registration when `sourceCountry` ≠ `targetCountry`
+- Chaincode `GetMigrationEndorsementPolicy` query for per-migration org requirements
+- Mock stub support for `SetStateValidationParameter` / `GetStateValidationParameter`
+
+### Changed
+
+- Cross-border endorsement template notes updated for runtime key policies
+- README phase 9 and migration contract docs updated
+
 ## [0.7.0] - 2026-06-24
 
 ### Added
