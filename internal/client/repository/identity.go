@@ -13,6 +13,7 @@ type IdentityStore interface {
 	Get(ctx context.Context, id string) (*identity.Identity, error)
 	GetPII(ctx context.Context, id string) (*identity.IdentityPII, error)
 	Issue(ctx context.Context, input *identity.IssueInput) (*identity.Identity, error)
+	Erase(ctx context.Context, id string) (*identity.Identity, error)
 }
 
 type Cache interface {
@@ -62,6 +63,19 @@ func (r *CachedIdentityRepository) GetPII(ctx context.Context, id string) (*iden
 
 func (r *CachedIdentityRepository) Issue(ctx context.Context, input *identity.IssueInput) (*identity.Identity, error) {
 	item, err := r.store.Issue(ctx, input)
+	if err != nil {
+		return nil, err
+	}
+
+	if err := r.setCache(ctx, item); err != nil {
+		return nil, err
+	}
+
+	return item, nil
+}
+
+func (r *CachedIdentityRepository) Erase(ctx context.Context, id string) (*identity.Identity, error) {
+	item, err := r.store.Erase(ctx, id)
 	if err != nil {
 		return nil, err
 	}

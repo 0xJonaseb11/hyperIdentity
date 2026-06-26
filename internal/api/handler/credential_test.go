@@ -24,6 +24,10 @@ func (s *credentialRepoStub) Issue(_ context.Context, item *credential.Credentia
 	return item, nil
 }
 
+func (s *credentialRepoStub) GetBatchDisclosureProof(_ context.Context, batchID string, leafIndex int) (*credential.DisclosureProof, error) {
+	return &credential.DisclosureProof{BatchID: batchID, LeafIndex: leafIndex, RootHash: "root"}, nil
+}
+
 func TestCredentialHandler_Issue(t *testing.T) {
 	h := handler.NewCredentialHandler(service.NewCredentialService(&credentialRepoStub{}, nil))
 

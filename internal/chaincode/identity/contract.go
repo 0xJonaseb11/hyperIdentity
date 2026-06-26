@@ -139,6 +139,44 @@ func (c *Contract) SuspendIdentity(ctx contractapi.TransactionContextInterface, 
 	return nil
 }
 
+func (c *Contract) EraseIdentity(ctx contractapi.TransactionContextInterface, id string) error {
+	identity, err := c.GetIdentity(ctx, id)
+	if err != nil {
+		return err
+	}
+
+	if err := c.removeStatusIndex(ctx, identity); err != nil {
+		return fmt.Errorf("failed to remove status index: %w", err)
+	}
+
+	if err := ctx.GetStub().PurgePrivateData(CollectionPII, id); err != nil {
+		return fmt.Errorf("failed to purge identity PII %s: %w", id, err)
+	}
+
+	identity.Status = "INACTIVE"
+	identity.Nationality = ""
+	identity.UpdatedAt = time.Now().Unix()
+
+	data, err := json.Marshal(identity)
+	if err != nil {
+		return fmt.Errorf("failed to marshal identity: %w", err)
+	}
+
+	if err := ctx.GetStub().PutState(identity.ID, data); err != nil {
+		return fmt.Errorf("failed to update identity: %w", err)
+	}
+
+	if err := c.putStatusIndex(ctx, identity); err != nil {
+		return fmt.Errorf("failed to index identity: %w", err)
+	}
+
+	if err := ctx.GetStub().SetEvent("IdentityErased", []byte(identity.ID)); err != nil {
+		return fmt.Errorf("failed to emit event: %w", err)
+	}
+
+	return nil
+}
+
 func (c *Contract) putStatusIndex(ctx contractapi.TransactionContextInterface, identity *Identity) error {
 	indexKey, err := ctx.GetStub().CreateCompositeKey(
 		keys.ObjectIdentity,

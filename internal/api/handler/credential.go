@@ -2,6 +2,7 @@ package handler
 
 import (
 	"encoding/base64"
+	"fmt"
 	"net/http"
 	"time"
 
@@ -72,4 +73,28 @@ func (h *CredentialHandler) Issue(w http.ResponseWriter, r *http.Request) {
 	}
 
 	writeJSON(w, http.StatusCreated, dto.APIResponse{Data: issued})
+}
+
+func (h *CredentialHandler) DisclosureProof(w http.ResponseWriter, r *http.Request) {
+	batchID := r.URL.Query().Get("batchId")
+	if batchID == "" {
+		writeError(w, http.StatusBadRequest, fmt.Errorf("batchId query parameter is required"))
+		return
+	}
+
+	leafIndex := 0
+	if raw := r.URL.Query().Get("leafIndex"); raw != "" {
+		if _, err := fmt.Sscanf(raw, "%d", &leafIndex); err != nil {
+			writeError(w, http.StatusBadRequest, fmt.Errorf("invalid leafIndex"))
+			return
+		}
+	}
+
+	proof, err := h.service.GetDisclosureProof(r.Context(), batchID, leafIndex)
+	if err != nil {
+		writeError(w, http.StatusNotFound, err)
+		return
+	}
+
+	writeJSON(w, http.StatusOK, dto.APIResponse{Data: proof})
 }

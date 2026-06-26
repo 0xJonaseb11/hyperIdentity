@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: HyperIdentity API
-  version: 0.8.2
+  version: 0.8.5
 servers:
   - url: http://localhost:8080
 paths:
@@ -41,6 +41,18 @@ paths:
       responses:
         "200":
           description: Identity found
+  /api/v1/identities/{id}/erase:
+    post:
+      summary: Erase identity (GDPR data minimization)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Identity erased
   /api/v1/credentials:
     post:
       summary: Issue credential
@@ -65,6 +77,23 @@ paths:
       responses:
         "200":
           description: Credential found
+  /api/v1/credentials/disclosure-proof:
+    get:
+      summary: Merkle selective disclosure proof for batch credential
+      parameters:
+        - in: query
+          name: batchId
+          required: true
+          schema:
+            type: string
+        - in: query
+          name: leafIndex
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: Disclosure proof
   /api/v1/verifications:
     post:
       summary: Verify identity

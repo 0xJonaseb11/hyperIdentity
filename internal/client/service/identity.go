@@ -10,6 +10,7 @@ type IdentityRepository interface {
 	Get(ctx context.Context, id string) (*identity.Identity, error)
 	GetPII(ctx context.Context, id string) (*identity.IdentityPII, error)
 	Issue(ctx context.Context, input *identity.IssueInput) (*identity.Identity, error)
+	Erase(ctx context.Context, id string) (*identity.Identity, error)
 }
 
 type IdentityService struct {
@@ -30,4 +31,8 @@ func (s *IdentityService) GetPII(ctx context.Context, id string) (*identity.Iden
 
 func (s *IdentityService) Issue(ctx context.Context, input *identity.IssueInput) (*identity.Identity, error) {
 	return s.repo.Issue(ctx, input)
+}
+
+func (s *IdentityService) Erase(ctx context.Context, id string) (*identity.Identity, error) {
+	return s.repo.Erase(ctx, id)
 }

@@ -195,8 +195,8 @@ func (s *MockStub) GetPrivateDataHash(string, string) ([]byte, error) {
 	return nil, fmt.Errorf("not implemented")
 }
 
-func (s *MockStub) PurgePrivateData(string, string) error {
-	return fmt.Errorf("not implemented")
+func (s *MockStub) PurgePrivateData(collection, key string) error {
+	return s.DelPrivateData(collection, key)
 }
 
 func (s *MockStub) GetPrivateDataByRange(string, string, string) (shim.StateQueryIteratorInterface, error) {

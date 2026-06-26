@@ -26,9 +26,11 @@ func NewRouter(services *clientapp.Services) *Router {
 	identityHandler := handler.NewIdentityHandler(services.Identity)
 	mux.HandleFunc("GET /api/v1/identities/{id}", identityHandler.Get)
 	mux.HandleFunc("POST /api/v1/identities", identityHandler.Issue)
+	mux.HandleFunc("POST /api/v1/identities/{id}/erase", identityHandler.Erase)
 
 	credentialHandler := handler.NewCredentialHandler(services.Credential)
 	mux.HandleFunc("GET /api/v1/credentials/{id}", credentialHandler.Get)
+	mux.HandleFunc("GET /api/v1/credentials/disclosure-proof", credentialHandler.DisclosureProof)
 	mux.HandleFunc("POST /api/v1/credentials", credentialHandler.Issue)
 
 	verificationHandler := handler.NewVerificationHandler(services.Verification)

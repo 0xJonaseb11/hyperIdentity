@@ -45,6 +45,13 @@ func TestCredentialContract_IssueCredentialBatch(t *testing.T) {
 
 	_, err = contract.GetCredential(ctx, "cred-1")
 	require.NoError(t, err)
+	assert.Len(t, batch.DocumentHashes, 2)
+
+	proof, err := contract.GetBatchDisclosureProof(ctx, batch.ID, 0)
+	require.NoError(t, err)
+	assert.Equal(t, batch.RootHash, proof.RootHash)
+	assert.Equal(t, batch.DocumentHashes[0], proof.Leaf)
+	assert.NotEmpty(t, proof.Path)
 }
 
 func TestMerkleRoot(t *testing.T) {

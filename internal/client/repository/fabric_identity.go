@@ -66,3 +66,12 @@ func (r *FabricIdentityRepository) Issue(ctx context.Context, input *identity.Is
 
 	return r.Get(ctx, input.ID)
 }
+
+func (r *FabricIdentityRepository) Erase(ctx context.Context, id string) (*identity.Identity, error) {
+	_, err := r.contract.SubmitTransaction(ctx, "EraseIdentity", id)
+	if err != nil {
+		return nil, fmt.Errorf("failed to submit EraseIdentity for %s: %w", id, err)
+	}
+
+	return r.Get(ctx, id)
+}
