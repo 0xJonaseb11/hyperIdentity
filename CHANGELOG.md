@@ -4,6 +4,14 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+## [0.8.2] - 2026-06-26
+
+### Added
+
+- Cross-border migration `Apply` and `Fail` use Fabric Gateway `WithEndorsingOrganizations` when per-key state endorsement requires multiple MSPs
+- `gateway.Contract.SubmitTransactionWithOrgs` for state-based endorsement submits
+- Integration test: cross-border apply succeeds with dual-org endorsement orchestration
+
 ## [0.8.1] - 2026-06-26
 
 ### Added

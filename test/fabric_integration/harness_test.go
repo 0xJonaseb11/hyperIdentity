@@ -83,6 +83,19 @@ func newOrg2MigrationRepository(t *testing.T) *repository.FabricMigrationReposit
 	return repository.NewFabricMigrationRepository(newOrg2GatewayContract(t))
 }
 
+type org1OnlyContract struct {
+	gateway.Contract
+}
+
+func (c *org1OnlyContract) SubmitTransactionWithOrgs(ctx context.Context, _ []string, name string, args ...string) ([]byte, error) {
+	return c.Contract.SubmitTransaction(ctx, name, args...)
+}
+
+func newOrg1OnlyMigrationRepository(t *testing.T) *repository.FabricMigrationRepository {
+	t.Helper()
+	return repository.NewFabricMigrationRepository(&org1OnlyContract{Contract: newGatewayContract(t)})
+}
+
 func newIdentityRepository(t *testing.T) *repository.FabricIdentityRepository {
 	t.Helper()
 	return repository.NewFabricIdentityRepository(newGatewayContract(t))

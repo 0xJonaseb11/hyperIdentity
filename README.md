@@ -18,6 +18,7 @@ Cross-border digital identity and credential verification platform built on Hype
 | 9 | State-based endorsement on migration keys at runtime | Done |
 | 10 | Migration endorsement policy REST API | Done |
 | 11 | Org2 gateway client + cross-border apply integration tests | Done |
+| 12 | Dual-org migration apply via state endorsement orchestration | Done |
 
 **Version:** 0.8.1 (see [CHANGELOG.md](CHANGELOG.md))
 
@@ -48,6 +49,7 @@ Cross-border digital identity and credential verification platform built on Hype
 - YAML config loader with validation and environment overrides
 - Fabric Gateway connection (TLS + X.509 identity); optional second gateway for Org2 (`fabric_org2` / `FABRIC_ORG2_*`)
 - Fabric-backed identity, credential, and migration repositories
+- Cross-border migration apply/fail submit with `WithEndorsingOrganizations` when per-key policy requires multiple MSPs
 - Redis read-through cache for identity lookups (5-minute TTL, configurable)
 - Sanctions oracle HTTP client with 24h Redis cache
 - IPFS HTTP store for off-chain document storage (`ipfs_enabled`)

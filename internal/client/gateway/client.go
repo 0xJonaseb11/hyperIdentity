@@ -16,6 +16,7 @@ type Config struct {
 type Contract interface {
 	EvaluateTransaction(ctx context.Context, name string, args ...string) ([]byte, error)
 	SubmitTransaction(ctx context.Context, name string, args ...string) ([]byte, error)
+	SubmitTransactionWithOrgs(ctx context.Context, orgs []string, name string, args ...string) ([]byte, error)
 }
 
 type gatewayContract struct {
@@ -34,7 +35,16 @@ func (c *gatewayContract) EvaluateTransaction(ctx context.Context, name string, 
 }
 
 func (c *gatewayContract) SubmitTransaction(ctx context.Context, name string, args ...string) ([]byte, error) {
-	result, err := c.contract.SubmitTransaction(name, args...)
+	return c.SubmitTransactionWithOrgs(ctx, nil, name, args...)
+}
+
+func (c *gatewayContract) SubmitTransactionWithOrgs(ctx context.Context, orgs []string, name string, args ...string) ([]byte, error) {
+	opts := []fabricclient.ProposalOption{fabricclient.WithArguments(args...)}
+	if len(orgs) > 0 {
+		opts = append(opts, fabricclient.WithEndorsingOrganizations(orgs...))
+	}
+
+	result, err := c.contract.SubmitWithContext(ctx, name, opts...)
 	if err != nil {
 		return nil, fmt.Errorf("submit %s: %w", name, err)
 	}
