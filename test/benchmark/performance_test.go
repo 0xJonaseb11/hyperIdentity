@@ -42,3 +42,30 @@ func BenchmarkSanctionsCacheKey(b *testing.B) {
 		_ = sanctions.CacheKey(req)
 	}
 }
+
+func BenchmarkMerkleRootLarge(b *testing.B) {
+	hashes := make([]string, 128)
+	for i := range hashes {
+		hashes[i] = crypto.HashSHA256([]byte{byte(i)})
+	}
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		_, _ = crypto.MerkleRoot(hashes)
+	}
+}
+
+func BenchmarkIssueInputValidateParallel(b *testing.B) {
+	input := &identity.IssueInput{
+		LegalName: identity.LegalName{
+			GivenNames: []string{"Jane", "Marie"},
+			FamilyName: "Doe",
+		},
+		BirthDate:   631152000,
+		Nationality: "US",
+	}
+	b.RunParallel(func(pb *testing.PB) {
+		for pb.Next() {
+			_ = input.Validate()
+		}
+	})
+}

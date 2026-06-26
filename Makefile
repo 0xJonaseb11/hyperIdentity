@@ -1,4 +1,4 @@
-.PHONY: help build test test-unit integration-test bench lint fmt clean check-docker check-fabric-bin check-org2 \
+.PHONY: help build test test-unit integration-test bench bench-ci lint fmt clean check-docker check-fabric-bin check-org2 \
 	setup teardown deploy deploy-cross-border wait-fabric \
 	docker-up docker-up-api docker-down docker-dev docker-build \
 	k8s-apply
@@ -14,6 +14,7 @@ help:
 	@echo "  test-unit         Alias for test"
 	@echo "  integration-test  Run Fabric integration tests (requires test-network)"
 	@echo "  bench             Run Go benchmarks"
+	@echo "  bench-ci          Short benchmark smoke for CI"
 	@echo "  lint              Run golangci-lint"
 	@echo "  fmt               Format code and tidy modules"
 	@echo "  clean             Remove build artifacts and coverage output"
@@ -46,6 +47,9 @@ integration-test:
 
 bench:
 	go test -bench=. -benchmem ./test/benchmark/...
+
+bench-ci:
+	go test -bench=. -benchmem -benchtime=50ms -count=1 ./test/benchmark/...
 
 lint:
 	golangci-lint run ./...
