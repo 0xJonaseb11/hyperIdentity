@@ -46,6 +46,10 @@ func (s *migrationRepoStub) Fail(_ context.Context, id string) (*migration.Migra
 	return s.item, nil
 }
 
+func (s *migrationRepoStub) GetEndorsementPolicy(_ context.Context, _ string) ([]string, error) {
+	return []string{"Org1MSP", "Org2MSP"}, nil
+}
+
 func TestMigrationHandler_List(t *testing.T) {
 	item := &migration.Migration{
 		ID:            "migration-001",
@@ -81,6 +85,27 @@ func TestMigrationHandler_Get(t *testing.T) {
 
 	h.Get(rec, req)
 	assert.Equal(t, http.StatusOK, rec.Code)
+}
+
+func TestMigrationHandler_Endorsement(t *testing.T) {
+	item := &migration.Migration{
+		ID:            "migration-001",
+		IdentityDID:   testDID,
+		SourceCountry: "US",
+		TargetCountry: "GB",
+		Version:       "1.0.0",
+		Status:        "PENDING",
+	}
+	h := handler.NewMigrationHandler(service.NewMigrationService(&migrationRepoStub{item: item}))
+
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/migrations/migration-001/endorsement", nil)
+	req.SetPathValue("id", "migration-001")
+	rec := httptest.NewRecorder()
+
+	h.Endorsement(rec, req)
+	assert.Equal(t, http.StatusOK, rec.Code)
+	assert.Contains(t, rec.Body.String(), "Org1MSP")
+	assert.Contains(t, rec.Body.String(), "Org2MSP")
 }
 
 func TestMigrationHandler_Register(t *testing.T) {

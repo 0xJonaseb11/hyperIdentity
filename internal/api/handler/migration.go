@@ -91,6 +91,22 @@ func (h *MigrationHandler) Apply(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, dto.APIResponse{Data: applied})
 }
 
+func (h *MigrationHandler) Endorsement(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	if id == "" {
+		writeError(w, http.StatusBadRequest, errMissingID)
+		return
+	}
+
+	orgs, err := h.service.GetEndorsementPolicy(r.Context(), id)
+	if err != nil {
+		writeError(w, http.StatusNotFound, err)
+		return
+	}
+
+	writeJSON(w, http.StatusOK, dto.APIResponse{Data: orgs})
+}
+
 func (h *MigrationHandler) Fail(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 	if id == "" {
