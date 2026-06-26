@@ -4,6 +4,14 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+## [0.8.4] - 2026-06-26
+
+### Added
+
+- `make bench-ci` short benchmark smoke target for CI
+- Benchmarks: large Merkle root (128 leaves), parallel identity validation
+- CI `bench` job runs benchmark smoke on every push/PR
+
 ## [0.8.2] - 2026-06-26
 
 ### Added
