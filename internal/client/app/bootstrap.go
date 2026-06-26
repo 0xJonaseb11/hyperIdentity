@@ -24,6 +24,7 @@ type Services struct {
 	Verification *service.VerificationService
 	Document     *service.DocumentService
 	Gateway      *gateway.Client
+	GatewayOrg2  *gateway.Client
 	Redis        *redis.Client
 	Metrics      *metrics.Registry
 	Config       *config.Config
@@ -62,16 +63,7 @@ func Bootstrap(ctx context.Context, opts Options) (*Services, error) {
 		return nil, fmt.Errorf("redis unavailable: %w", err)
 	}
 
-	fabricCfg := fabric.GatewayConfig{
-		MSPID:        cfg.Fabric.MSPID,
-		CertPath:     cfg.Fabric.CertPath,
-		KeyPath:      cfg.Fabric.KeyPath,
-		TLSCertPath:  cfg.Fabric.TLSCertPath,
-		PeerEndpoint: cfg.Fabric.PeerEndpoint,
-		GatewayPeer:  cfg.Fabric.GatewayPeer,
-		ChannelName:  cfg.Fabric.ChannelName,
-		ContractName: cfg.Fabric.ContractName,
-	}
+	fabricCfg := fabric.GatewayConfigFrom(cfg.Fabric)
 
 	gw, err := fabric.Connect(fabricCfg.ConnectConfig())
 	if err != nil {
@@ -122,6 +114,29 @@ func Bootstrap(ctx context.Context, opts Options) (*Services, error) {
 		metricsReg,
 	)
 
+	var gatewayOrg2 *gateway.Client
+	if cfg.FabricOrg2 != nil {
+		org2Fabric := fabric.GatewayConfigFrom(*cfg.FabricOrg2)
+		gw2, err := fabric.Connect(org2Fabric.ConnectConfig())
+		if err != nil {
+			_ = gw.Close()
+			_ = redisClient.Close()
+			return nil, fmt.Errorf("failed to connect org2 fabric gateway: %w", err)
+		}
+
+		gatewayOrg2, err = gateway.NewClient(gw2, gateway.Config{
+			MSPID:        cfg.FabricOrg2.MSPID,
+			ChannelName:  cfg.FabricOrg2.ChannelName,
+			ContractName: cfg.FabricOrg2.ContractName,
+		})
+		if err != nil {
+			_ = gw2.Close()
+			_ = gw.Close()
+			_ = redisClient.Close()
+			return nil, fmt.Errorf("failed to create org2 gateway client: %w", err)
+		}
+	}
+
 	return &Services{
 		Migration:    migrationSvc,
 		Identity:     identitySvc,
@@ -129,6 +144,7 @@ func Bootstrap(ctx context.Context, opts Options) (*Services, error) {
 		Verification: verificationSvc,
 		Document:     documentSvc,
 		Gateway:      gatewayClient,
+		GatewayOrg2:  gatewayOrg2,
 		Redis:        redisClient,
 		Metrics:      metricsReg,
 		Config:       cfg,
@@ -136,6 +152,11 @@ func Bootstrap(ctx context.Context, opts Options) (*Services, error) {
 }
 
 func (s *Services) Close() error {
+	if s.GatewayOrg2 != nil {
+		if err := s.GatewayOrg2.Close(); err != nil {
+			return err
+		}
+	}
 	if s.Gateway != nil {
 		if err := s.Gateway.Close(); err != nil {
 			return err

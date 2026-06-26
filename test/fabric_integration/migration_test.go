@@ -75,3 +75,81 @@ func TestOrg2GatewayContract(t *testing.T) {
 		t.Fatal("expected error for missing migration")
 	}
 }
+
+func TestDomesticMigrationApplyOrg1(t *testing.T) {
+	repo := newMigrationRepository(t)
+	ctx := context.Background()
+
+	id := fmt.Sprintf("migration-domestic-%d", time.Now().UnixNano())
+	item := &migration.Migration{
+		ID:            id,
+		IdentityDID:   "did:hyperidentity:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+		SourceCountry: "US",
+		TargetCountry: "US",
+		Version:       "1.0.0",
+		Status:        "PENDING",
+	}
+
+	_, err := repo.Register(ctx, item)
+	require.NoError(t, err)
+
+	orgs, err := repo.GetEndorsementPolicy(ctx, id)
+	require.NoError(t, err)
+	assert.Empty(t, orgs)
+
+	applied, err := repo.Apply(ctx, id)
+	require.NoError(t, err)
+	assert.Equal(t, "APPLIED", applied.Status)
+}
+
+func TestCrossBorderApplyRejectsOrg1Only(t *testing.T) {
+	repo := newMigrationRepository(t)
+	ctx := context.Background()
+
+	id := fmt.Sprintf("migration-xborder-apply-%d", time.Now().UnixNano())
+	item := &migration.Migration{
+		ID:            id,
+		IdentityDID:   "did:hyperidentity:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+		SourceCountry: "US",
+		TargetCountry: "GB",
+		Version:       "1.0.0",
+		Status:        "PENDING",
+	}
+
+	_, err := repo.Register(ctx, item)
+	require.NoError(t, err)
+
+	orgs, err := repo.GetEndorsementPolicy(ctx, id)
+	require.NoError(t, err)
+	assert.ElementsMatch(t, []string{"Org1MSP", "Org2MSP"}, orgs)
+
+	_, err = repo.Apply(ctx, id)
+	require.Error(t, err)
+}
+
+func TestOrg2GatewayReadsCrossBorderMigration(t *testing.T) {
+	org1Repo := newMigrationRepository(t)
+	org2Repo := newOrg2MigrationRepository(t)
+	ctx := context.Background()
+
+	id := fmt.Sprintf("migration-org2-read-%d", time.Now().UnixNano())
+	item := &migration.Migration{
+		ID:            id,
+		IdentityDID:   "did:hyperidentity:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+		SourceCountry: "US",
+		TargetCountry: "FR",
+		Version:       "1.0.0",
+		Status:        "PENDING",
+	}
+
+	_, err := org1Repo.Register(ctx, item)
+	require.NoError(t, err)
+
+	got, err := org2Repo.Get(ctx, id)
+	require.NoError(t, err)
+	assert.Equal(t, id, got.ID)
+
+	orgs, err := org2Repo.GetEndorsementPolicy(ctx, id)
+	require.NoError(t, err)
+	assert.ElementsMatch(t, []string{"Org1MSP", "Org2MSP"}, orgs)
+}
