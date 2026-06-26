@@ -15,8 +15,9 @@ Cross-border digital identity and credential verification platform built on Hype
 | 6 | CI, Docker checks, migration API, IPFS documents | Done |
 | 7 | Migration list/fail, CouchDB index, endorsement templates | Done |
 | 8 | Deploy hardening, Org2 cross-border deploy, credential IPFS | Done |
+| 9 | State-based endorsement on migration keys at runtime | Done |
 
-**Version:** 0.7.0 (see [CHANGELOG.md](CHANGELOG.md))
+**Version:** 0.8.0 (see [CHANGELOG.md](CHANGELOG.md))
 
 ## Features supported now
 
@@ -36,6 +37,7 @@ Cross-border digital identity and credential verification platform built on Hype
 - **Migration contract**
   - Register, get, apply, and fail cross-border migrations
   - List migrations by status (`PENDING`, `APPLIED`, `FAILED`) via composite-key query
+  - State-based endorsement on migration keys (`Org1MSP` + `Org2MSP`) when source and target countries differ
 - **Events** on identity, credential, and migration lifecycle operations
 - **Unit tests** with in-memory mock stub
 
@@ -435,9 +437,7 @@ export FABRIC_SIGNATURE_POLICY="AND('Org1MSP.member','Org2MSP.member')"
 make deploy
 ```
 
-## Roadmap (not yet implemented)
-
-- State-based endorsement on migration keys at runtime
+Requires both orgs on the channel (default test-network setup). Cross-border migrations (`sourceCountry` ≠ `targetCountry`) also get per-key state endorsement at registration via `RegisterMigration`.
 
 ## Contributing
 

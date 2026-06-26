@@ -13,20 +13,22 @@ import (
 )
 
 type MockStub struct {
-	name        string
-	state       map[string][]byte
-	privateData map[string]map[string][]byte
-	events      map[string][]byte
-	txID        string
+	name             string
+	state            map[string][]byte
+	validationParams map[string][]byte
+	privateData      map[string]map[string][]byte
+	events           map[string][]byte
+	txID             string
 }
 
 func NewMockStub(name string) *MockStub {
 	return &MockStub{
-		name:        name,
-		state:       make(map[string][]byte),
-		privateData: make(map[string]map[string][]byte),
-		events:      make(map[string][]byte),
-		txID:        "mock-tx-1",
+		name:             name,
+		state:            make(map[string][]byte),
+		validationParams: make(map[string][]byte),
+		privateData:      make(map[string]map[string][]byte),
+		events:           make(map[string][]byte),
+		txID:             "mock-tx-1",
 	}
 }
 
@@ -213,12 +215,17 @@ func (s *MockStub) InvokeChaincode(string, [][]byte, string) *peer.Response {
 	return &peer.Response{Status: shim.ERROR, Message: "not implemented"}
 }
 
-func (s *MockStub) GetStateValidationParameter(string) ([]byte, error) {
-	return nil, fmt.Errorf("not implemented")
+func (s *MockStub) GetStateValidationParameter(key string) ([]byte, error) {
+	val, ok := s.validationParams[key]
+	if !ok {
+		return nil, nil
+	}
+	return val, nil
 }
 
-func (s *MockStub) SetStateValidationParameter(string, []byte) error {
-	return fmt.Errorf("not implemented")
+func (s *MockStub) SetStateValidationParameter(key string, value []byte) error {
+	s.validationParams[key] = value
+	return nil
 }
 
 func (s *MockStub) GetPrivateDataValidationParameter(string, string) ([]byte, error) {

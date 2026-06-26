@@ -39,7 +39,18 @@ func (c *Contract) RegisterMigration(ctx contractapi.TransactionContextInterface
 		return fmt.Errorf("migration %s already exists", record.ID)
 	}
 
-	return c.store(ctx, &record)
+	key := migrationKey(record.ID)
+	if err := c.store(ctx, &record); err != nil {
+		return err
+	}
+
+	if requiresCrossBorderEndorsement(&record) {
+		if err := applyCrossBorderEndorsement(ctx, key); err != nil {
+			return err
+		}
+	}
+
+	return nil
 }
 
 func (c *Contract) GetMigration(ctx contractapi.TransactionContextInterface, id string) (*Migration, error) {
@@ -173,6 +184,18 @@ func (c *Contract) ListMigrationsByStatus(ctx contractapi.TransactionContextInte
 	}
 
 	return records, nil
+}
+
+func (c *Contract) GetMigrationEndorsementPolicy(ctx contractapi.TransactionContextInterface, id string) ([]string, error) {
+	if id == "" {
+		return nil, fmt.Errorf("migration id is required")
+	}
+
+	if _, err := c.GetMigration(ctx, id); err != nil {
+		return nil, err
+	}
+
+	return listEndorsementOrgs(ctx, migrationKey(id))
 }
 
 func (c *Contract) store(ctx contractapi.TransactionContextInterface, record *Migration) error {
