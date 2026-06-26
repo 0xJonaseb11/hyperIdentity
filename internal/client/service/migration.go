@@ -12,6 +12,7 @@ type MigrationRepository interface {
 	Register(ctx context.Context, item *migration.Migration) (*migration.Migration, error)
 	Apply(ctx context.Context, id string) (*migration.Migration, error)
 	Fail(ctx context.Context, id string) (*migration.Migration, error)
+	GetEndorsementPolicy(ctx context.Context, id string) ([]string, error)
 }
 
 type MigrationService struct {
@@ -40,4 +41,8 @@ func (s *MigrationService) Apply(ctx context.Context, id string) (*migration.Mig
 
 func (s *MigrationService) Fail(ctx context.Context, id string) (*migration.Migration, error) {
 	return s.repo.Fail(ctx, id)
+}
+
+func (s *MigrationService) GetEndorsementPolicy(ctx context.Context, id string) ([]string, error) {
+	return s.repo.GetEndorsementPolicy(ctx, id)
 }

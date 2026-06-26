@@ -43,6 +43,7 @@ func NewRouter(services *clientapp.Services) *Router {
 	mux.HandleFunc("GET /api/v1/migrations", migrationHandler.List)
 	mux.HandleFunc("GET /api/v1/migrations/{id}", migrationHandler.Get)
 	mux.HandleFunc("POST /api/v1/migrations", migrationHandler.Register)
+	mux.HandleFunc("GET /api/v1/migrations/{id}/endorsement", migrationHandler.Endorsement)
 	mux.HandleFunc("POST /api/v1/migrations/{id}/apply", migrationHandler.Apply)
 	mux.HandleFunc("POST /api/v1/migrations/{id}/fail", migrationHandler.Fail)
 

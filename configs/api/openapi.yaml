@@ -125,6 +125,28 @@ paths:
       responses:
         "200":
           description: Migration found
+  /api/v1/migrations/{id}/endorsement:
+    get:
+      summary: Get migration endorsement org requirements
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: MSP IDs required to endorse updates to this migration
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: string
+                    example: ["Org1MSP", "Org2MSP"]
   /api/v1/migrations/{id}/apply:
     post:
       summary: Apply migration
