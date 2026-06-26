@@ -37,18 +37,11 @@ func newGatewayContract(t *testing.T) gateway.Contract {
 func newGatewayContractFromFabric(t *testing.T, fabricCfg config.FabricConfig) gateway.Contract {
 	t.Helper()
 
-	connectCfg := fabric.ConnectConfig{
-		MSPID:        fabricCfg.MSPID,
-		CertPath:     fabricCfg.CertPath,
-		KeyPath:      fabricCfg.KeyPath,
-		TLSCertPath:  fabricCfg.TLSCertPath,
-		PeerEndpoint: fabricCfg.PeerEndpoint,
-		GatewayPeer:  fabricCfg.GatewayPeer,
-		Timeouts: fabric.TimeoutConfig{
-			Evaluate: 5 * time.Second,
-			Endorse:  15 * time.Second,
-			Submit:   10 * time.Second,
-		},
+	connectCfg := fabric.GatewayConfigFrom(fabricCfg).ConnectConfig()
+	connectCfg.Timeouts = fabric.TimeoutConfig{
+		Evaluate: 5 * time.Second,
+		Endorse:  15 * time.Second,
+		Submit:   10 * time.Second,
 	}
 
 	gw, err := fabric.Connect(connectCfg)
@@ -83,6 +76,11 @@ func newOrg2GatewayContract(t *testing.T) gateway.Contract {
 func newMigrationRepository(t *testing.T) *repository.FabricMigrationRepository {
 	t.Helper()
 	return repository.NewFabricMigrationRepository(newGatewayContract(t))
+}
+
+func newOrg2MigrationRepository(t *testing.T) *repository.FabricMigrationRepository {
+	t.Helper()
+	return repository.NewFabricMigrationRepository(newOrg2GatewayContract(t))
 }
 
 func newIdentityRepository(t *testing.T) *repository.FabricIdentityRepository {
