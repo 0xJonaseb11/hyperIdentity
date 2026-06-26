@@ -398,6 +398,8 @@ For Org2 gateway tests, uncomment `FABRIC_ORG2_*` paths in `.env` (see `.env.exa
 
 Tests use the `fabric_integration` build tag and skip gracefully when Fabric is unreachable. Cross-border apply tests expect Org1-only submit to fail when state endorsement requires both orgs.
 
+GitHub Actions runs the same suite on pushes to `main` via `.github/workflows/integration.yaml` (also available via **workflow_dispatch**).
+
 ## Troubleshooting
 
 ### Docker
