@@ -40,6 +40,42 @@ fabric:
 	assert.Equal(t, "Org1MSP", cfg.Fabric.MSPID)
 }
 
+func TestLoadFabricOrg2FromEnv(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "config.yaml")
+	content := `port: 8080
+redis_url: redis://localhost:6379
+cache_ttl: 5m
+max_connections: 100
+timeout: 30s
+sanctions_api_url: https://api.sanctions.example.com
+fabric:
+  msp_id: Org1MSP
+  cert_path: /tmp/cert.pem
+  key_path: /tmp/key.pem
+  tls_cert_path: /tmp/tls.pem
+  peer_endpoint: localhost:7051
+  gateway_peer: peer0.org1.example.com
+  channel_name: hyperidentity-channel
+  contract_name: hyperidentity
+`
+	require.NoError(t, os.WriteFile(path, []byte(content), 0o600))
+
+	t.Setenv("FABRIC_ORG2_CERT_PATH", "/tmp/org2-cert.pem")
+	t.Setenv("FABRIC_ORG2_KEY_PATH", "/tmp/org2-key.pem")
+	t.Setenv("FABRIC_ORG2_TLS_CERT_PATH", "/tmp/org2-tls.pem")
+	t.Setenv("FABRIC_ORG2_PEER_ENDPOINT", "localhost:9051")
+	t.Setenv("FABRIC_ORG2_GATEWAY_PEER", "peer0.org2.example.com")
+
+	cfg, err := config.Load(path)
+	require.NoError(t, err)
+	require.NotNil(t, cfg.FabricOrg2)
+	assert.Equal(t, "Org2MSP", cfg.FabricOrg2.MSPID)
+	assert.Equal(t, "hyperidentity-channel", cfg.FabricOrg2.ChannelName)
+	assert.Equal(t, "hyperidentity", cfg.FabricOrg2.ContractName)
+	assert.Equal(t, "localhost:9051", cfg.FabricOrg2.PeerEndpoint)
+}
+
 func TestLoadInvalidConfig(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "config.yaml")
