@@ -1,3 +1,5 @@
+//go:build loadtest
+
 package load_test
 
 import (

@@ -1,0 +1,56 @@
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: hyperidentity-redis-prod
+    command: redis-server --appendonly yes
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-prod-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - hyperidentity
+
+  api:
+    profiles: ["api"]
+    build:
+      context: ../..
+      dockerfile: deployments/docker/Dockerfile.api
+    container_name: hyperidentity-api-prod
+    ports:
+      - "8080:8080"
+      - "9090:9090"
+    environment:
+      CONFIG_PATH: /config/config.production.yaml
+    volumes:
+      - ../../configs/config.production.yaml:/config/config.production.yaml:ro
+      - ../fabric/crypto:/fabric-crypto:ro
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+    networks:
+      - hyperidentity
+      - fabric_test
+
+volumes:
+  redis-prod-data:
+    name: hyperidentity-redis-prod-data
+
+networks:
+  hyperidentity:
+    name: hyperidentity-prod
+  fabric_test:
+    external: true
+    name: fabric_test

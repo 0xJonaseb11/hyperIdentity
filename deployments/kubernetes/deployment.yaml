@@ -24,9 +24,21 @@ spec:
               value: /config/config.yaml
             - name: REDIS_ADDR
               value: hyperidentity-redis:6379
+            - name: API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: hyperidentity-api-secrets
+                  key: api_key
+                  optional: true
           volumeMounts:
             - name: config
               mountPath: /config
+              readOnly: true
+            - name: fabric-org1
+              mountPath: /fabric-org1
+              readOnly: true
+            - name: fabric-org2
+              mountPath: /fabric-org2
               readOnly: true
           readinessProbe:
             httpGet:
@@ -55,3 +67,11 @@ spec:
         - name: config
           configMap:
             name: hyperidentity-config
+        - name: fabric-org1
+          secret:
+            secretName: hyperidentity-fabric-org1
+            optional: true
+        - name: fabric-org2
+          secret:
+            secretName: hyperidentity-fabric-org2
+            optional: true

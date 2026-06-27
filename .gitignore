@@ -33,6 +33,9 @@ Thumbs.db
 /crypto/
 /fabric-samples/
 /.chaincode-build/
+/deployments/fabric/crypto/
+/deployments/fabric/hsm/
 
 # docker volumes
 deployments/docker/volumes/
+deployments/docker/redis-prod-data/
