@@ -4,6 +4,12 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+## [0.9.6] - 2026-06-28
+
+### Changed
+
+- README rewritten as a full setup and operations guide with table of contents; plain tone, no internal phase tracker
+
 ## [0.9.5] - 2026-06-28
 
 ### Added
