@@ -18,7 +18,7 @@ fabric:
   cert_path: /fabric-crypto/org1/msp/signcerts/cert.pem
   key_path: /fabric-crypto/org1/msp/keystore
   tls_cert_path: /fabric-crypto/org1/tls/ca.crt
-  peer_endpoint: peer0.org1.example.com:7051
+  peer_endpoint: host.docker.internal:7051
   gateway_peer: peer0.org1.example.com
   channel_name: hyperidentity-channel
   contract_name: hyperidentity
@@ -28,7 +28,7 @@ fabric_org2:
   cert_path: /fabric-crypto/org2/msp/signcerts/cert.pem
   key_path: /fabric-crypto/org2/msp/keystore
   tls_cert_path: /fabric-crypto/org2/tls/ca.crt
-  peer_endpoint: peer0.org2.example.com:9051
+  peer_endpoint: host.docker.internal:9051
   gateway_peer: peer0.org2.example.com
   channel_name: hyperidentity-channel
   contract_name: hyperidentity

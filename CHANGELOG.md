@@ -7,6 +7,7 @@ All notable changes to this project are documented in this file.
 ### Fixed
 
 - prod-setup uses domestic chaincode policy (`OR('Org1MSP.member')`) so containerized API can endorse from a single org; cross-border dual-org endorsement from Docker is not reliably reachable on test-network
+- prod API reaches Fabric peers via `host.docker.internal` (mapped peer ports on the CI host) instead of joining `fabric_test`; domestic private-data collection is Org1-only
 
 ## [0.9.7] - 2026-06-28
 
