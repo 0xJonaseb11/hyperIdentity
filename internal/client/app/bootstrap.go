@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/0xJonaseb11/hyperIdentity/internal/chaincode/endorsement"
 	"github.com/0xJonaseb11/hyperIdentity/internal/client/gateway"
 	"github.com/0xJonaseb11/hyperIdentity/internal/client/ipfs"
 	"github.com/0xJonaseb11/hyperIdentity/internal/client/repository"
@@ -84,7 +85,17 @@ func Bootstrap(ctx context.Context, opts Options) (*Services, error) {
 	}
 
 	contract := gatewayClient.Contract()
-	fabricIdentity := repository.NewFabricIdentityRepository(contract)
+
+	var fabricIdentity *repository.FabricIdentityRepository
+	if cfg.FabricOrg2 != nil {
+		fabricIdentity = repository.NewFabricIdentityRepository(
+			contract,
+			endorsement.Org1MSP,
+			endorsement.Org2MSP,
+		)
+	} else {
+		fabricIdentity = repository.NewFabricIdentityRepository(contract)
+	}
 	cache := repository.NewRedisCache(redisClient)
 	cachedIdentity := repository.NewCachedIdentityRepository(fabricIdentity, cache, cfg.CacheTTL)
 	fabricCredential := repository.NewFabricCredentialRepository(contract)
