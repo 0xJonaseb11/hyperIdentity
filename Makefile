@@ -80,6 +80,7 @@ teardown:
 	./scripts/teardown.sh
 
 deploy: check-fabric-bin
+	@chmod +x scripts/package-chaincode.sh scripts/deploy.sh
 	./scripts/deploy.sh
 
 deploy-cross-border: check-fabric-bin check-org2

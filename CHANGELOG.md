@@ -4,6 +4,13 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+## [0.9.2] - 2026-06-27
+
+### Fixed
+
+- Integration CI: pin fabric-samples, cache clone, retry network bootstrap
+- Chaincode deploy packages `cmd/chaincode` with `main.go` at staging root for Fabric Go builder
+
 ## [0.8.5] - 2026-06-26
 
 ### Added

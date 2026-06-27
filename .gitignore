@@ -32,6 +32,7 @@ Thumbs.db
 # fabric crypto material (generated locally)
 /crypto/
 /fabric-samples/
+/.chaincode-build/
 
 # docker volumes
 deployments/docker/volumes/
