@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 
-ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+if [ -z "${ROOT_DIR:-}" ]; then
+  ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+fi
+
 PROD_COMPOSE=( -f "${ROOT_DIR}/deployments/docker/docker-compose.prod.yaml" )
 
 if [ "${PROD_SMOKE_HOST_NETWORK:-}" = "1" ]; then
