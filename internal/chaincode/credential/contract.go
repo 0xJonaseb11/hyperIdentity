@@ -17,7 +17,9 @@ type Contract struct {
 }
 
 func NewContract() *Contract {
-	return &Contract{}
+	c := &Contract{}
+	c.Name = "credential"
+	return c
 }
 
 func (c *Contract) IssueCredential(ctx contractapi.TransactionContextInterface, credentialJSON string) error {
