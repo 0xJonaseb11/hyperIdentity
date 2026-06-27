@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/hyperledger/fabric-gateway/pkg/client"
@@ -14,6 +15,8 @@ import (
 	"google.golang.org/grpc/credentials"
 )
 
+var gatewayRelease sync.Map
+
 type ConnectConfig struct {
 	MSPID        string
 	CertPath     string
@@ -21,6 +24,7 @@ type ConnectConfig struct {
 	TLSCertPath  string
 	PeerEndpoint string
 	GatewayPeer  string
+	HSM          *HSMConfig
 	Timeouts     TimeoutConfig
 }
 
@@ -50,7 +54,7 @@ func Connect(cfg ConnectConfig) (*client.Gateway, error) {
 		return nil, fmt.Errorf("failed to create grpc connection: %w", err)
 	}
 
-	id, signer, err := newIdentity(cfg.CertPath, cfg.KeyPath, cfg.MSPID)
+	id, signer, release, err := newIdentitySigner(cfg)
 	if err != nil {
 		_ = conn.Close()
 		return nil, fmt.Errorf("failed to create identity: %w", err)
@@ -66,11 +70,30 @@ func Connect(cfg ConnectConfig) (*client.Gateway, error) {
 		client.WithCommitStatusTimeout(cfg.Timeouts.CommitStatus),
 	)
 	if err != nil {
+		if release != nil {
+			_ = release()
+		}
 		_ = conn.Close()
 		return nil, fmt.Errorf("failed to connect gateway: %w", err)
 	}
 
+	if release != nil {
+		gatewayRelease.Store(gw, release)
+	}
+
 	return gw, nil
+}
+
+func CloseGateway(gw *client.Gateway) error {
+	if gw == nil {
+		return nil
+	}
+	if release, ok := gatewayRelease.LoadAndDelete(gw); ok {
+		if fn, ok := release.(func() error); ok {
+			_ = fn()
+		}
+	}
+	return gw.Close()
 }
 
 func newGRPCConnection(tlsCertPath, peerEndpoint, gatewayPeer string) (*grpc.ClientConn, error) {
@@ -93,38 +116,67 @@ func newGRPCConnection(tlsCertPath, peerEndpoint, gatewayPeer string) (*grpc.Cli
 	return conn, nil
 }
 
-func newIdentity(certPath, keyPath, mspID string) (identity.Identity, identity.Sign, error) {
-	certPEM, err := readFile(certPath)
+func newIdentitySigner(cfg ConnectConfig) (identity.Identity, identity.Sign, func() error, error) {
+	certPEM, err := readFile(cfg.CertPath)
 	if err != nil {
-		return nil, nil, fmt.Errorf("failed to read cert: %w", err)
+		return nil, nil, nil, fmt.Errorf("failed to read cert: %w", err)
 	}
 
 	cert, err := identity.CertificateFromPEM(certPEM)
 	if err != nil {
-		return nil, nil, fmt.Errorf("failed to parse cert: %w", err)
+		return nil, nil, nil, fmt.Errorf("failed to parse cert: %w", err)
 	}
 
-	id, err := identity.NewX509Identity(mspID, cert)
+	id, err := identity.NewX509Identity(cfg.MSPID, cert)
 	if err != nil {
-		return nil, nil, fmt.Errorf("failed to create x509 identity: %w", err)
+		return nil, nil, nil, fmt.Errorf("failed to create x509 identity: %w", err)
 	}
 
+	if cfg.HSM != nil && cfg.HSM.Enabled {
+		if err := cfg.HSM.Validate(); err != nil {
+			return nil, nil, nil, err
+		}
+		signFn, release, err := newHSMSigner(*cfg.HSM)
+		if err != nil {
+			return nil, nil, nil, err
+		}
+		return id, identity.Sign(signFn), release, nil
+	}
+
+	signer, err := newFileSigner(cfg.KeyPath)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+
+	return id, signer, nil, nil
+}
+
+func newFileSigner(keyPath string) (identity.Sign, error) {
 	privateKeyPEM, err := readPrivateKeyPEM(keyPath)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 
 	privateKey, err := identity.PrivateKeyFromPEM(privateKeyPEM)
 	if err != nil {
-		return nil, nil, fmt.Errorf("failed to parse private key: %w", err)
+		return nil, fmt.Errorf("failed to parse private key: %w", err)
 	}
 
 	signer, err := identity.NewPrivateKeySign(privateKey)
 	if err != nil {
-		return nil, nil, fmt.Errorf("failed to create signer: %w", err)
+		return nil, fmt.Errorf("failed to create signer: %w", err)
 	}
 
-	return id, signer, nil
+	return signer, nil
+}
+
+func newIdentity(certPath, keyPath, mspID string) (identity.Identity, identity.Sign, error) {
+	id, signer, _, err := newIdentitySigner(ConnectConfig{
+		CertPath: certPath,
+		KeyPath:  keyPath,
+		MSPID:    mspID,
+	})
+	return id, signer, err
 }
 
 func readPrivateKeyPEM(keyPath string) ([]byte, error) {

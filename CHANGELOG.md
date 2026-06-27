@@ -4,6 +4,13 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-06-27
+
+### Added
+
+- PKCS#11 HSM gateway signing via `FABRIC_HSM_*` env vars (build with `-tags=hsm`)
+- `fabric.CloseGateway` for HSM session cleanup on gateway shutdown
+
 ## [0.8.5] - 2026-06-26
 
 ### Added
