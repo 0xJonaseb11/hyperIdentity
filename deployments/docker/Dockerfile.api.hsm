@@ -1,0 +1,23 @@
+FROM golang:1.25-alpine AS builder
+
+RUN apk add --no-cache softhsm-dev gcc musl-dev openssl-dev
+
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
+COPY . .
+
+ENV CGO_ENABLED=1
+RUN go build -tags=hsm -o /api cmd/api/main.go
+
+FROM alpine:3.21
+
+RUN apk add --no-cache ca-certificates wget softhsm \
+    && adduser -D -g '' appuser
+
+USER appuser
+COPY --from=builder /api /api
+ENV PORT=8080
+EXPOSE 8080
+HEALTHCHECK --interval=10s --timeout=5s --retries=3 CMD wget -q --spider http://127.0.0.1:8080/health || exit 1
+ENTRYPOINT ["/api"]

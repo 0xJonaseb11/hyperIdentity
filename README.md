@@ -25,8 +25,9 @@ Cross-border digital identity and credential verification platform built on Hype
 | 16 | Swagger UI + embedded OpenAPI spec | Done |
 | 17 | Load test harness + CI latency gates | Done |
 | 18 | HSM PKCS#11 gateway signing (production build `-tags=hsm`) | Done |
+| 19 | Production network stack + K8s secrets + SoftHSM | Done |
 
-**Version:** 0.9.2 (see [CHANGELOG.md](CHANGELOG.md))
+**Version:** 0.9.3 (see [CHANGELOG.md](CHANGELOG.md))
 
 ## Features supported now
 
@@ -466,6 +467,30 @@ Requires both orgs on the channel (default test-network setup). Cross-border mig
 
 HyperIdentity production splits into **stateless API** (Redis + HTTP) and **Fabric connectivity** (gateway identity, TLS material, peer endpoints). The API does not embed a Fabric peer; it connects to your organization's gateway peer(s).
 
+### One-command staging stack (local production-like)
+
+Requires Docker with ~8 GB RAM for Fabric peers.
+
+```bash
+make prod-setup    # Fabric Org1+Org2, cross-border chaincode, export MSP crypto
+make prod-up       # Redis (AOF) + API on docker network fabric_test
+curl http://localhost:8080/health
+curl http://localhost:8080/api/docs
+make prod-down     # stop API + Redis (Fabric keeps running until make teardown)
+```
+
+Crypto exports to `deployments/fabric/crypto/` (gitignored). The API container mounts this read-only and connects to peers by hostname on the `fabric_test` network.
+
+### HSM signing (SoftHSM)
+
+```bash
+make setup-softhsm          # init token + generate/import gateway key
+make build-hsm-api          # CGO build with -tags=hsm
+make docker-prod-build-hsm  # API image with PKCS#11 support
+```
+
+Set `FABRIC_HSM_*` env vars (see `.env.example`) and use the HSM cert for gateway identity in production.
+
 ### Prerequisites
 
 | Component | Requirement |
@@ -479,7 +504,17 @@ HyperIdentity production splits into **stateless API** (Redis + HTTP) and **Fabr
 
 ```bash
 make docker-build
-make k8s-apply
+make k8s-apply-prod   # production ConfigMap + base manifests
+```
+
+See `deployments/kubernetes/secret-fabric.example.yaml` for MSP Secret layout. Create secrets before applying:
+
+```bash
+make prod-export-crypto
+kubectl create secret generic hyperidentity-fabric-org1 \
+  --from-file=signcerts=deployments/fabric/crypto/org1/msp/signcerts/cert.pem \
+  --from-file=keystore=deployments/fabric/crypto/org1/msp/keystore/$(ls deployments/fabric/crypto/org1/msp/keystore) \
+  --from-file=tls-ca.crt=deployments/fabric/crypto/org1/tls/ca.crt
 ```
 
 Manifests live in `deployments/kubernetes/`. Before production:

@@ -1,0 +1,37 @@
+# Production API config overlay. Merge with base ConfigMap or replace config.yaml in production.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: hyperidentity-config-production
+data:
+  config.yaml: |
+    port: 8080
+    redis_url: redis://hyperidentity-redis:6379
+    cache_ttl: 5m
+    max_connections: 100
+    timeout: 30s
+    sanctions_api_url: https://api.sanctions.example.com
+    sanctions_enabled: true
+    sanctions_cache_ttl: 24h
+    metrics_enabled: true
+    metrics_port: 9090
+    api_key: ""
+    rate_limit_rps: 200
+    fabric:
+      msp_id: Org1MSP
+      cert_path: /fabric-org1/signcerts/cert.pem
+      key_path: /fabric-org1/keystore
+      tls_cert_path: /fabric-org1/tls-ca.crt
+      peer_endpoint: peer0.org1.example.com:7051
+      gateway_peer: peer0.org1.example.com
+      channel_name: hyperidentity-channel
+      contract_name: hyperidentity
+    fabric_org2:
+      msp_id: Org2MSP
+      cert_path: /fabric-org2/signcerts/cert.pem
+      key_path: /fabric-org2/keystore
+      tls_cert_path: /fabric-org2/tls-ca.crt
+      peer_endpoint: peer0.org2.example.com:9051
+      gateway_peer: peer0.org2.example.com
+      channel_name: hyperidentity-channel
+      contract_name: hyperidentity

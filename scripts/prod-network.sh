@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+echo "HyperIdentity production network bootstrap"
+echo "  1. Fabric test-network (Org1 + Org2, persistent until teardown)"
+echo "  2. Cross-border chaincode deploy"
+echo "  3. Export MSP material for API/K8s mounts"
+
+"${ROOT_DIR}/scripts/setup.sh"
+"${ROOT_DIR}/scripts/wait-for-fabric.sh"
+"${ROOT_DIR}/scripts/deploy-cross-border.sh"
+"${ROOT_DIR}/scripts/export-fabric-crypto.sh"
+
+echo ""
+echo "Production network is ready."
+echo "  Next: make prod-up     # Redis + API on fabric_test docker network"
+echo "  API:   http://localhost:8080/health"
+echo "  Docs:  http://localhost:8080/api/docs"
