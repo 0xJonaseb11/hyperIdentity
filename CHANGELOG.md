@@ -4,6 +4,10 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- `deploy-cross-border.sh` and check scripts marked executable; prod bootstrap chmods all scripts in CI
+
 ## [0.9.4] - 2026-06-28
 
 ### Added

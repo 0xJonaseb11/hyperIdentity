@@ -3,6 +3,8 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
+chmod +x "${ROOT_DIR}/scripts/"*.sh "${ROOT_DIR}/scripts/lib/"*.sh 2>/dev/null || true
+
 echo "HyperIdentity production network bootstrap"
 echo "  1. Fabric test-network (Org1 + Org2, persistent until teardown)"
 echo "  2. Cross-border chaincode deploy"
