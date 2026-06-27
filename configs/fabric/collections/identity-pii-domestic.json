@@ -2,7 +2,7 @@
   {
     "name": "identityPII",
     "policy": "OR('Org1MSP.member')",
-    "requiredPeerCount": 0,
+    "requiredPeerCount": 1,
     "maxPeerCount": 1,
     "blockToLive": 0,
     "memberOnlyRead": true,
