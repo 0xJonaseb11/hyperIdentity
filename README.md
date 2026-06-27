@@ -193,7 +193,7 @@ make teardown
 
 What each step does:
 
-- `prod-setup`: starts Fabric, deploys cross-border chaincode, exports MSP files to `deployments/fabric/crypto/` (gitignored)
+- `prod-setup`: starts Fabric, deploys domestic chaincode (Org1 endorsement for containerized API), exports MSP files to `deployments/fabric/crypto/` (gitignored). Cross-border policy is covered by the fabric-integration CI job.
 - `prod-up`: starts Redis and API; API mounts crypto read-only and joins `fabric_test`
 - `prod-smoke`: checks health, ready (Redis), jurisdictions, swagger, then issues and reads an identity on the ledger
 - `prod-down`: stops Redis and API; Fabric keeps running until `make teardown`
@@ -453,6 +453,7 @@ Tests use the `fabric_integration` build tag. They skip if Fabric is down. CI ru
 | `make teardown` | Stop test-network |
 | `make deploy` | Deploy chaincode + PDC |
 | `make deploy-cross-border` | Deploy with Org1+Org2 policy |
+| `make deploy-domestic` | Deploy with Org1-only policy |
 | `make wait-fabric` | Wait for peer port |
 | `make prod-setup` | Fabric + deploy + export crypto |
 | `make prod-up` | Production compose stack |
