@@ -106,7 +106,7 @@ func (c *Client) Ping(ctx context.Context) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	_, err := c.contract.EvaluateTransaction(ctx, "GetIdentity", "ping")
+	_, err := c.contract.EvaluateTransaction(ctx, "ListMigrationsByStatus", "PENDING")
 	if err != nil {
 		return fmt.Errorf("gateway ping failed: %w", err)
 	}

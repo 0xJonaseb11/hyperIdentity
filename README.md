@@ -26,8 +26,9 @@ Cross-border digital identity and credential verification platform built on Hype
 | 17 | Load test harness + CI latency gates | Done |
 | 18 | HSM PKCS#11 gateway signing (production build `-tags=hsm`) | Done |
 | 19 | Production network stack + K8s secrets + SoftHSM | Done |
+| 20 | Prod smoke Fabric round-trip, `/ready` Fabric probe, coverage push | Done |
 
-**Version:** 0.9.3 (see [CHANGELOG.md](CHANGELOG.md))
+**Version:** 0.9.5 (see [CHANGELOG.md](CHANGELOG.md))
 
 ## Features supported now
 
@@ -477,6 +478,7 @@ make prod-up       # Redis (AOF) + API on docker network fabric_test
 curl http://localhost:8080/health
 curl http://localhost:8080/api/docs
 make prod-down     # stop API + Redis (Fabric keeps running until make teardown)
+make prod-smoke    # health, ready (Redis + Fabric), jurisdictions, swagger, identity issue/get
 ```
 
 Crypto exports to `deployments/fabric/crypto/` (gitignored). The API container mounts this read-only and connects to peers by hostname on the `fabric_test` network.

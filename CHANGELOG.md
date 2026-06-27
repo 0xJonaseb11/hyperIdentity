@@ -4,9 +4,18 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
-### Fixed
+## [0.9.5] - 2026-06-28
 
-- `deploy-cross-border.sh` and check scripts marked executable; prod bootstrap chmods all scripts in CI
+### Added
+
+- Production smoke: Fabric identity issue + get round-trip against live API and ledger
+- `/ready` probe checks Redis and Fabric gateway (`ListMigrationsByStatus` evaluate)
+- Unit tests: validation, logger, metrics, router, bootstrap services, middleware, gateway ping, cache, Ed25519 verify
+
+### Changed
+
+- Statement test coverage raised from 42% to 51%
+- Production smoke waits for `/ready` (Fabric + Redis) before authenticated checks
 
 ## [0.9.4] - 2026-06-28
 
