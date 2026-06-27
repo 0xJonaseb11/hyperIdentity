@@ -3,6 +3,7 @@ package app_test
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -96,8 +97,8 @@ func newTestServices(t *testing.T) *clientapp.Services {
 
 	mock := &gateway.MockContract{
 		EvaluateFn: func(_ context.Context, name string, _ ...string) ([]byte, error) {
-			if name == "ListMigrationsByStatus" {
-				return []byte("[]"), nil
+			if name == "GetIdentity" {
+				return nil, errors.New("identity not found")
 			}
 			return nil, nil
 		},

@@ -11,11 +11,11 @@ import (
 	"github.com/0xJonaseb11/hyperIdentity/internal/client/gateway"
 )
 
-func TestClientPing(t *testing.T) {
+func TestClientPingNotFoundMeansReady(t *testing.T) {
 	mock := &gateway.MockContract{
 		EvaluateFn: func(_ context.Context, name string, _ ...string) ([]byte, error) {
-			if name == "ListMigrationsByStatus" {
-				return []byte("[]"), nil
+			if name == "GetIdentity" {
+				return nil, errors.New("identity not found: probe")
 			}
 			return nil, errors.New("unexpected")
 		},
@@ -34,7 +34,7 @@ func TestClientPing(t *testing.T) {
 func TestClientPingFailure(t *testing.T) {
 	mock := &gateway.MockContract{
 		EvaluateFn: func(context.Context, string, ...string) ([]byte, error) {
-			return nil, errors.New("fabric down")
+			return nil, errors.New("connection refused")
 		},
 	}
 

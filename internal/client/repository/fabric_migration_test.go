@@ -72,3 +72,23 @@ func TestFabricMigrationRepository_ApplyDomesticSkipsEndorsingOrgs(t *testing.T)
 	assert.Equal(t, "APPLIED", applied.Status)
 	assert.False(t, usedOrgs)
 }
+
+func TestFabricMigrationRepository_ListByStatus(t *testing.T) {
+	items := []*migration.Migration{{ID: "m-1", Status: "PENDING"}}
+	payload, err := json.Marshal(items)
+	require.NoError(t, err)
+
+	contract := &gateway.MockContract{
+		EvaluateFn: func(_ context.Context, name string, args ...string) ([]byte, error) {
+			assert.Equal(t, "ListMigrationsByStatus", name)
+			assert.Equal(t, "PENDING", args[0])
+			return payload, nil
+		},
+	}
+
+	repo := repository.NewFabricMigrationRepository(contract)
+	list, err := repo.ListByStatus(context.Background(), "PENDING")
+	require.NoError(t, err)
+	require.Len(t, list, 1)
+	assert.Equal(t, "m-1", list[0].ID)
+}

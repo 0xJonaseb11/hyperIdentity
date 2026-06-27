@@ -2,6 +2,7 @@ package app_test
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
@@ -26,8 +27,8 @@ func TestServicesReadyAndClose(t *testing.T) {
 
 	mock := &gateway.MockContract{
 		EvaluateFn: func(_ context.Context, name string, _ ...string) ([]byte, error) {
-			if name == "ListMigrationsByStatus" {
-				return []byte("[]"), nil
+			if name == "GetIdentity" {
+				return nil, errors.New("identity not found")
 			}
 			return nil, nil
 		},
@@ -85,4 +86,30 @@ func TestServicesStartMetricsServer(t *testing.T) {
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancel()
 	require.NoError(t, server.Shutdown(shutdownCtx))
+}
+
+func TestServicesCloseWithOrg2(t *testing.T) {
+	mr, err := miniredis.Run()
+	require.NoError(t, err)
+	t.Cleanup(mr.Close)
+
+	redisClient, err := redis.NewClient(redis.Config{Addr: mr.Addr(), PoolSize: 5})
+	require.NoError(t, err)
+
+	mock := &gateway.MockContract{}
+	gw1, err := gateway.NewClient(nil, gateway.Config{
+		MSPID: "Org1MSP", ChannelName: "hyperidentity-channel", ContractName: "hyperidentity",
+	}, gateway.WithContract(mock))
+	require.NoError(t, err)
+	gw2, err := gateway.NewClient(nil, gateway.Config{
+		MSPID: "Org2MSP", ChannelName: "hyperidentity-channel", ContractName: "hyperidentity",
+	}, gateway.WithContract(mock))
+	require.NoError(t, err)
+
+	services := &clientapp.Services{
+		Redis:       redisClient,
+		Gateway:     gw1,
+		GatewayOrg2: gw2,
+	}
+	require.NoError(t, services.Close())
 }

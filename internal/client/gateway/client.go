@@ -3,11 +3,14 @@ package gateway
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	fabricclient "github.com/hyperledger/fabric-gateway/pkg/client"
 
 	"github.com/0xJonaseb11/hyperIdentity/pkg/fabric"
 )
+
+const readinessProbeDID = "did:hyperidentity:0000000000000000000000000000000000000000000000000000000000000000"
 
 type Config struct {
 	MSPID        string `yaml:"msp_id" validate:"required"`
@@ -106,9 +109,17 @@ func (c *Client) Ping(ctx context.Context) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	_, err := c.contract.EvaluateTransaction(ctx, "ListMigrationsByStatus", "PENDING")
-	if err != nil {
-		return fmt.Errorf("gateway ping failed: %w", err)
+	_, err := c.contract.EvaluateTransaction(ctx, "GetIdentity", readinessProbeDID)
+	if err == nil {
+		return nil
 	}
-	return nil
+	if gatewayNotFound(err) {
+		return nil
+	}
+	return fmt.Errorf("gateway ping failed: %w", err)
+}
+
+func gatewayNotFound(err error) bool {
+	msg := strings.ToLower(err.Error())
+	return strings.Contains(msg, "identity not found") || strings.Contains(msg, "not found")
 }
