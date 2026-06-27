@@ -24,4 +24,9 @@ CRYPTO_DIR="${ROOT_DIR}/deployments/fabric/crypto"
 source "${ROOT_DIR}/scripts/lib/crypto-perms.sh"
 normalize_fabric_crypto_permissions "${CRYPTO_DIR}"
 
-exec "${ROOT_DIR}/scripts/compose.sh" -f "${COMPOSE}" --profile api up -d --build
+COMPOSE_ARGS=(-f "${COMPOSE}")
+if [ "${PROD_SMOKE_HOST_NETWORK:-}" = "1" ]; then
+  COMPOSE_ARGS+=(-f "${ROOT_DIR}/deployments/docker/docker-compose.prod.ci.yaml")
+fi
+
+exec "${ROOT_DIR}/scripts/compose.sh" "${COMPOSE_ARGS[@]}" --profile api up -d --build

@@ -1,0 +1,24 @@
+port: 8080
+redis_url: redis://127.0.0.1:6379
+cache_ttl: 5m
+max_connections: 100
+timeout: 30s
+sanctions_api_url: https://api.sanctions.example.com
+sanctions_enabled: false
+sanctions_cache_ttl: 24h
+metrics_enabled: true
+metrics_port: 9090
+ipfs_api_url: http://127.0.0.1:5001
+ipfs_enabled: false
+api_key: "change-me-in-production"
+rate_limit_rps: 200
+
+fabric:
+  msp_id: Org1MSP
+  cert_path: /fabric-crypto/org1/msp/signcerts/cert.pem
+  key_path: /fabric-crypto/org1/msp/keystore
+  tls_cert_path: /fabric-crypto/org1/tls/ca.crt
+  peer_endpoint: localhost:7051
+  gateway_peer: peer0.org1.example.com
+  channel_name: hyperidentity-channel
+  contract_name: hyperidentity

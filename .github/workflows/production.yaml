@@ -51,6 +51,8 @@ jobs:
         run: |
           chmod +x scripts/*.sh scripts/lib/*.sh
           make prod-smoke
+        env:
+          PROD_SMOKE_HOST_NETWORK: "1"
 
       - name: Tear down production stack
         if: always()

@@ -14,6 +14,7 @@ echo "  3. Export MSP material for API/K8s mounts"
 "${ROOT_DIR}/scripts/wait-for-fabric.sh"
 "${ROOT_DIR}/scripts/deploy-domestic.sh"
 "${ROOT_DIR}/scripts/export-fabric-crypto.sh"
+"${ROOT_DIR}/scripts/verify-fabric-deploy.sh"
 
 echo ""
 echo "Production network is ready."
