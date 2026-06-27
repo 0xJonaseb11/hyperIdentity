@@ -78,3 +78,40 @@ func TestCachedIdentityRepository_GetFallsBackToStore(t *testing.T) {
 	require.True(t, ok)
 	assert.NotEmpty(t, cached)
 }
+
+func TestCachedIdentityRepository_IssueUpdatesCache(t *testing.T) {
+	cache := &memoryCache{data: map[string][]byte{}}
+	store := &stubIdentityStore{}
+	repo := repository.NewCachedIdentityRepository(store, cache, 5*time.Minute)
+
+	input := &identity.IssueInput{
+		ID:          testDID,
+		Nationality: "US",
+		Status:      "ACTIVE",
+	}
+	issued, err := repo.Issue(context.Background(), input)
+	require.NoError(t, err)
+	assert.Equal(t, testDID, issued.ID)
+
+	cached, ok := cache.data["identity:"+testDID]
+	require.True(t, ok)
+	assert.NotEmpty(t, cached)
+}
+
+func TestCachedIdentityRepository_EraseUpdatesCache(t *testing.T) {
+	item := &identity.Identity{ID: testDID, Nationality: "US", Status: "ACTIVE"}
+	payload, err := json.Marshal(item)
+	require.NoError(t, err)
+
+	cache := &memoryCache{data: map[string][]byte{"identity:" + testDID: payload}}
+	store := &stubIdentityStore{item: item}
+	repo := repository.NewCachedIdentityRepository(store, cache, 5*time.Minute)
+
+	erased, err := repo.Erase(context.Background(), testDID)
+	require.NoError(t, err)
+	assert.Equal(t, "INACTIVE", erased.Status)
+
+	var cached identity.Identity
+	require.NoError(t, json.Unmarshal(cache.data["identity:"+testDID], &cached))
+	assert.Equal(t, "INACTIVE", cached.Status)
+}

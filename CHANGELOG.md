@@ -6,9 +6,20 @@ All notable changes to this project are documented in this file.
 
 ## [0.9.6] - 2026-06-28
 
+### Fixed
+
+- Gateway readiness ping uses `GetIdentity` not-found instead of `ListMigrationsByStatus` (prod e2e `/ready` timeout)
+
 ### Changed
 
 - README rewritten as a full setup and operations guide with table of contents; plain tone, no internal phase tracker
+- Added `.dockerignore` to trim Docker build context; `make clean` removes `.chaincode-build`
+- Removed unused `.golangci-lint-version` and `configs/fabric/endorsement/cross-border.json`
+
+### Added
+
+- Tests: chaincode keys, redis URL parse, endorsement apply, cached identity issue/erase, migration list, credential issue, services close org2
+- Statement test coverage raised to 53%
 
 ## [0.9.5] - 2026-06-28
 

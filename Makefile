@@ -76,7 +76,7 @@ fmt:
 	cp configs/api/openapi.yaml internal/api/openapi/spec.yaml
 
 clean:
-	rm -rf bin coverage.out coverage.html
+	rm -rf bin coverage.out coverage.html .chaincode-build
 
 check-docker:
 	@chmod +x scripts/check-docker.sh scripts/compose.sh scripts/lib/docker-path.sh

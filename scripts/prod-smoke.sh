@@ -80,13 +80,15 @@ EOF
 
 wait_for_ready() {
   echo "Waiting for API ready (Fabric + Redis, max $((ATTEMPTS * SLEEP_SECS))s)..."
+  local body
   for i in $(seq 1 "${ATTEMPTS}"); do
-    if curl -sf "${API_URL}/ready" | grep -q '"status":"ready"'; then
+    body="$(curl -s "${API_URL}/ready")"
+    if echo "${body}" | grep -q '"status":"ready"'; then
       echo "API ready OK (attempt ${i})"
       return 0
     fi
     if [ "${i}" -eq "${ATTEMPTS}" ]; then
-      echo "error: /ready timed out"
+      echo "error: /ready timed out; last response: ${body}"
       "${ROOT_DIR}/scripts/compose.sh" -f "${COMPOSE}" --profile api logs api || true
       return 1
     fi
