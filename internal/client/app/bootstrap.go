@@ -175,13 +175,7 @@ func (s *Services) Ready(ctx context.Context) error {
 	if s.Redis == nil {
 		return fmt.Errorf("redis client not initialized")
 	}
-	if err := s.Redis.Ping(ctx); err != nil {
-		return fmt.Errorf("redis ping failed: %w", err)
-	}
-	if s.Gateway == nil {
-		return fmt.Errorf("fabric gateway not initialized")
-	}
-	return s.Gateway.Ping(ctx)
+	return s.Redis.Ping(ctx)
 }
 
 func (s *Services) StartMetricsServer(_ context.Context) *http.Server {

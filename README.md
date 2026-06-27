@@ -195,7 +195,7 @@ What each step does:
 
 - `prod-setup`: starts Fabric, deploys cross-border chaincode, exports MSP files to `deployments/fabric/crypto/` (gitignored)
 - `prod-up`: starts Redis and API; API mounts crypto read-only and joins `fabric_test`
-- `prod-smoke`: checks health, ready (Redis + Fabric), jurisdictions, swagger, then issues and reads an identity on the ledger
+- `prod-smoke`: checks health, ready (Redis), jurisdictions, swagger, then issues and reads an identity on the ledger
 - `prod-down`: stops Redis and API; Fabric keeps running until `make teardown`
 
 Production config file: `configs/config.production.yaml`.
@@ -213,7 +213,7 @@ Base URL: `http://localhost:8080`.
 | Method | Path | Description |
 |--------|------|-------------|
 | GET | `/health` | Liveness |
-| GET | `/ready` | Readiness (Redis + Fabric) |
+| GET | `/ready` | Readiness (Redis) |
 | GET | `/api/docs` | Swagger UI |
 | GET | `/api/openapi.yaml` | OpenAPI spec |
 | GET | `/api/v1/identities/{id}` | Get public identity |
@@ -543,7 +543,7 @@ Architecture:
 |-------|-----|
 | 401 on `/api/v1/*` | Send `X-API-Key` or Bearer header |
 | API bootstrap: permission denied on crypto | Run `make prod-export-crypto` (normalizes permissions) or `make prod-setup` |
-| `/ready` fails | Check Redis and Fabric; peer must be on `fabric_test` for prod compose |
+| `/ready` fails | Check Redis; for prod compose ensure Redis container is healthy |
 
 ### Cross-border
 

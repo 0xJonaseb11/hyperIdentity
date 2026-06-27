@@ -79,7 +79,7 @@ EOF
 }
 
 wait_for_ready() {
-  echo "Waiting for API ready (Fabric + Redis, max $((ATTEMPTS * SLEEP_SECS))s)..."
+  echo "Waiting for API ready (Redis, max $((ATTEMPTS * SLEEP_SECS))s)..."
   local body
   for i in $(seq 1 "${ATTEMPTS}"); do
     body="$(curl -s "${API_URL}/ready")"
