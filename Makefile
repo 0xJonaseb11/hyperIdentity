@@ -57,6 +57,7 @@ lint:
 fmt:
 	gofmt -w .
 	go mod tidy
+	cp configs/api/openapi.yaml internal/api/openapi/spec.yaml
 
 clean:
 	rm -rf bin coverage.out coverage.html
