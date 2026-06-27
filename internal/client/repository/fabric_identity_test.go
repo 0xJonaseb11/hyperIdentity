@@ -34,3 +34,38 @@ func TestFabricIdentityRepository_Get(t *testing.T) {
 	assert.Equal(t, expected.ID, got.ID)
 	assert.Equal(t, expected.Nationality, got.Nationality)
 }
+
+func TestFabricIdentityRepository_IssueUsesSubmitOrgs(t *testing.T) {
+	var submittedOrgs []string
+	contract := &gateway.MockContract{
+		SubmitWithOrgsFn: func(_ context.Context, orgs []string, name string, _ ...string) ([]byte, error) {
+			submittedOrgs = orgs
+			assert.Equal(t, "IssueIdentity", name)
+			return nil, nil
+		},
+		EvaluateFn: func(_ context.Context, name string, _ ...string) ([]byte, error) {
+			if name == "GetIdentity" {
+				payload, err := json.Marshal(identity.Identity{ID: testDID, Nationality: "US", Status: "ACTIVE"})
+				require.NoError(t, err)
+				return payload, nil
+			}
+			return nil, nil
+		},
+	}
+
+	repo := repository.NewFabricIdentityRepository(contract, "Org1MSP", "Org2MSP")
+	input := &identity.IssueInput{
+		ID: testDID,
+		LegalName: identity.LegalName{
+			GivenNames: []string{"Jane"},
+			FamilyName: "Doe",
+		},
+		BirthDate:   631152000,
+		Nationality: "US",
+		Status:      "ACTIVE",
+	}
+
+	_, err := repo.Issue(context.Background(), input)
+	require.NoError(t, err)
+	assert.ElementsMatch(t, []string{"Org1MSP", "Org2MSP"}, submittedOrgs)
+}
