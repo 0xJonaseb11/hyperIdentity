@@ -15,6 +15,7 @@ All notable changes to this project are documented in this file.
 - SoftHSM setup script and HSM API Dockerfile (`make setup-softhsm`, `make docker-prod-build-hsm`)
 - Redis package tests (miniredis), health handler tests
 - Load tests gated behind `-tags=loadtest` (excluded from `make test`)
+- GitHub Actions `prod-e2e` job: `make prod-setup` + `make prod-smoke` (`.github/workflows/production.yaml`)
 
 ## [0.9.3] - 2026-06-28
 

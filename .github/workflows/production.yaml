@@ -1,0 +1,57 @@
+name: Production
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  FABRIC_SAMPLES_REF: main
+
+jobs:
+  prod-e2e:
+    name: prod-e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.25"
+          cache: true
+
+      - name: Docker info
+        run: docker info
+
+      - name: Verify Docker
+        run: make check-docker
+
+      - name: Cache fabric-samples
+        uses: actions/cache@v4
+        with:
+          path: fabric-samples
+          key: fabric-samples-${{ env.FABRIC_SAMPLES_REF }}-${{ hashFiles('scripts/setup.sh', 'scripts/prod-network.sh') }}
+
+      - name: Bootstrap production Fabric network
+        run: make prod-setup
+        env:
+          FABRIC_SAMPLES_REF: ${{ env.FABRIC_SAMPLES_REF }}
+          FABRIC_CC_SEQUENCE: "1"
+
+      - name: Production stack smoke
+        run: make prod-smoke
+
+      - name: Tear down production stack
+        if: always()
+        run: make prod-down || true
+
+      - name: Tear down Fabric test-network
+        if: always()
+        run: make teardown || true

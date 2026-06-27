@@ -98,7 +98,7 @@ Cross-border digital identity and credential verification platform built on Hype
 
 ### Infrastructure and tooling
 
-- **CI:** GitHub Actions — unit tests, golangci-lint, benchmark smoke, load gates (`.github/workflows/ci.yaml`); Fabric integration on push to `main` (`.github/workflows/integration.yaml`)
+- **CI:** GitHub Actions — unit tests, golangci-lint, benchmark smoke, load gates (`.github/workflows/ci.yaml`); Fabric integration (`.github/workflows/integration.yaml`); production stack e2e (`.github/workflows/production.yaml`)
 - **Docker Compose:** Redis (always), API (optional `api` profile), dev stack without profiles
 - **Kubernetes:** API deployment, Redis, ConfigMap, Services (`deployments/kubernetes/`)
 - **Fabric scripts:** setup (clone samples, `prereq`, up + channel), deploy, cross-border deploy, teardown, wait

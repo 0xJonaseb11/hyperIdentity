@@ -1,6 +1,6 @@
 .PHONY: help build build-hsm-api test test-unit integration-test bench bench-ci load-test-ci lint fmt clean check-docker check-fabric-bin check-org2 \
 	setup teardown deploy deploy-cross-border wait-fabric \
-	prod-setup prod-up prod-down prod-export-crypto setup-softhsm \
+	prod-setup prod-up prod-down prod-export-crypto prod-smoke setup-softhsm \
 	docker-up docker-up-api docker-down docker-dev docker-build docker-prod-build-hsm \
 	k8s-apply k8s-apply-prod
 
@@ -33,6 +33,7 @@ help:
 	@echo "  prod-up           Start production Redis + API on fabric_test network"
 	@echo "  prod-down         Stop production compose stack"
 	@echo "  prod-export-crypto  Export MSP material to deployments/fabric/crypto"
+	@echo "  prod-smoke          Start prod API stack and run HTTP smoke checks"
 	@echo "  setup-softhsm     Initialize SoftHSM token for HSM gateway signing"
 	@echo "  build-hsm-api     Build API binary with -tags=hsm"
 	@echo "  docker-up         Start Redis (default compose stack)"
@@ -120,6 +121,10 @@ prod-up: check-docker
 
 prod-down: check-docker
 	./scripts/compose.sh -f $(COMPOSE_PROD) --profile api down
+
+prod-smoke: check-docker
+	@chmod +x scripts/prod-smoke.sh scripts/prod-up.sh scripts/compose.sh
+	./scripts/prod-smoke.sh
 
 setup-softhsm:
 	@chmod +x scripts/setup-softhsm.sh
