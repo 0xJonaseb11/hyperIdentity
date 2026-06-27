@@ -15,6 +15,13 @@ func (in *identityInput) Validate() error {
 		return fmt.Errorf("invalid nationality code: %s", in.Nationality)
 	}
 
+	if in.IssuingCountry == "" {
+		in.IssuingCountry = in.Nationality
+	}
+	if !validation.IsCountryCode(in.IssuingCountry) {
+		return fmt.Errorf("invalid issuing country code: %s", in.IssuingCountry)
+	}
+
 	if in.LegalName.FamilyName == "" || len(in.LegalName.GivenNames) == 0 {
 		return fmt.Errorf("legal name is required")
 	}
