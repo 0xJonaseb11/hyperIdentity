@@ -12,6 +12,8 @@ fi
 export FABRIC_SIGNATURE_POLICY
 FABRIC_SIGNATURE_POLICY="$(tr -d '[:space:]' < "${POLICY_FILE}")"
 
+export FABRIC_COLLECTIONS_CFG="${ROOT_DIR}/configs/fabric/collections/identity-pii-domestic.json"
+
 if [ -z "${FABRIC_SIGNATURE_POLICY}" ]; then
   echo "error: endorsement policy file is empty: ${POLICY_FILE}"
   exit 1

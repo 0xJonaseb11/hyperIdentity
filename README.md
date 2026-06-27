@@ -179,7 +179,7 @@ make docker-build
 
 ## Production-like stack
 
-Local staging: Fabric peers, Redis with AOF, API on the `fabric_test` docker network. Needs about 8 GB RAM.
+Local staging: Fabric peers on the host, Redis with AOF, API container reaching peers via `host.docker.internal`. Needs about 8 GB RAM.
 
 ```bash
 make prod-setup
@@ -194,7 +194,7 @@ make teardown
 What each step does:
 
 - `prod-setup`: starts Fabric, deploys domestic chaincode (Org1 endorsement for containerized API), exports MSP files to `deployments/fabric/crypto/` (gitignored). Cross-border policy is covered by the fabric-integration CI job.
-- `prod-up`: starts Redis and API; API mounts crypto read-only and joins `fabric_test`
+- `prod-up`: starts Redis and API; API mounts crypto read-only and reaches Fabric via `host.docker.internal`
 - `prod-smoke`: checks health, ready (Redis), jurisdictions, swagger, then issues and reads an identity on the ledger
 - `prod-down`: stops Redis and API; Fabric keeps running until `make teardown`
 

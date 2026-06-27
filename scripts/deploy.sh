@@ -8,7 +8,7 @@ CC_NAME="${FABRIC_CONTRACT_NAME:-hyperidentity}"
 CC_VERSION="${FABRIC_CC_VERSION:-1.0}"
 CC_SEQUENCE="${FABRIC_CC_SEQUENCE:-1}"
 CC_SRC="${ROOT_DIR}/.chaincode-build"
-COLLECTIONS_CFG="${ROOT_DIR}/configs/fabric/collections/identity-pii.json"
+COLLECTIONS_CFG="${FABRIC_COLLECTIONS_CFG:-${ROOT_DIR}/configs/fabric/collections/identity-pii.json}"
 SIGNATURE_POLICY="${FABRIC_SIGNATURE_POLICY:-}"
 PEER_BIN="${ROOT_DIR}/fabric-samples/bin/peer"
 
