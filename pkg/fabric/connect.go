@@ -140,7 +140,7 @@ func newIdentitySigner(cfg ConnectConfig) (identity.Identity, identity.Sign, fun
 		if err != nil {
 			return nil, nil, nil, err
 		}
-		return id, identity.Sign(signFn), release, nil
+		return id, signFn, release, nil
 	}
 
 	signer, err := newFileSigner(cfg.KeyPath)
@@ -168,15 +168,6 @@ func newFileSigner(keyPath string) (identity.Sign, error) {
 	}
 
 	return signer, nil
-}
-
-func newIdentity(certPath, keyPath, mspID string) (identity.Identity, identity.Sign, error) {
-	id, signer, _, err := newIdentitySigner(ConnectConfig{
-		CertPath: certPath,
-		KeyPath:  keyPath,
-		MSPID:    mspID,
-	})
-	return id, signer, err
 }
 
 func readPrivateKeyPEM(keyPath string) ([]byte, error) {

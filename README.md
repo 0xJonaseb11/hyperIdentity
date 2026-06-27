@@ -19,9 +19,14 @@ Cross-border digital identity and credential verification platform built on Hype
 | 10 | Migration endorsement policy REST API | Done |
 | 11 | Org2 gateway client + cross-border apply integration tests | Done |
 | 12 | Dual-org migration apply via state endorsement orchestration | Done |
+| 13 | Multi-jurisdiction validator registry + REST API | Done |
+| 14 | Identity/credential cross-border state endorsement | Done |
 | 15 | GDPR erasure + credential selective disclosure proofs | Done |
+| 16 | Swagger UI + embedded OpenAPI spec | Done |
+| 17 | Load test harness + CI latency gates | Done |
+| 18 | HSM PKCS#11 gateway signing (production build `-tags=hsm`) | Done |
 
-**Version:** 0.8.5 (see [CHANGELOG.md](CHANGELOG.md))
+**Version:** 0.9.2 (see [CHANGELOG.md](CHANGELOG.md))
 
 ## Features supported now
 
@@ -32,11 +37,13 @@ Cross-border digital identity and credential verification platform built on Hype
 - Cross-border endorsement templates: `configs/fabric/endorsement/`
 - **Identity contract**
   - Issue identity with public state on ledger and PII in `identityPII` private data collection
-  - Get public identity, suspend identity, get PII (collection-scoped)
+  - Get public identity, suspend identity, get PII (collection-scoped), GDPR erasure
+  - State-based cross-border endorsement when `nationality` ≠ `issuingCountry`
   - Composite keys for status and issuing-country queries
 - **Credential contract**
   - Issue single credential with optional `documentHash` (SHA-256 of backing document)
-  - Batch credential issuance with Merkle root
+  - Batch credential issuance with Merkle root and selective disclosure proofs
+  - State-based cross-border endorsement when `holderCountry` ≠ `issuerCountry`
   - Get credential by ID
 - **Migration contract**
   - Register, get, apply, and fail cross-border migrations
@@ -48,7 +55,7 @@ Cross-border digital identity and credential verification platform built on Hype
 ### Client layer
 
 - YAML config loader with validation and environment overrides
-- Fabric Gateway connection (TLS + X.509 identity); optional second gateway for Org2 (`fabric_org2` / `FABRIC_ORG2_*`)
+- Fabric Gateway connection (TLS + X.509 identity or PKCS#11 HSM via `FABRIC_HSM_*`); optional second gateway for Org2 (`fabric_org2` / `FABRIC_ORG2_*`)
 - Fabric-backed identity, credential, and migration repositories
 - Cross-border migration apply/fail submit with `WithEndorsingOrganizations` when per-key policy requires multiple MSPs
 - Redis read-through cache for identity lookups (5-minute TTL, configurable)
@@ -78,6 +85,8 @@ Cross-border digital identity and credential verification platform built on Hype
 | POST | `/api/v1/migrations/{id}/apply` | Apply migration |
 | POST | `/api/v1/migrations/{id}/fail` | Fail migration |
 | POST | `/api/v1/documents` | Store document on IPFS (when `ipfs_enabled`) |
+| GET | `/api/v1/jurisdictions` | List supported jurisdiction validators |
+| POST | `/api/v1/jurisdictions/validate` | Validate identity across country codes |
 
 - Optional Bearer / `X-API-Key` authentication (`api_key` in config)
 - Per-IP rate limiting (`rate_limit_rps`, default 100)
@@ -88,7 +97,7 @@ Cross-border digital identity and credential verification platform built on Hype
 
 ### Infrastructure and tooling
 
-- **CI:** GitHub Actions unit tests and golangci-lint on push/PR (`.github/workflows/ci.yaml`)
+- **CI:** GitHub Actions — unit tests, golangci-lint, benchmark smoke, load gates (`.github/workflows/ci.yaml`); Fabric integration on push to `main` (`.github/workflows/integration.yaml`)
 - **Docker Compose:** Redis (always), API (optional `api` profile), dev stack without profiles
 - **Kubernetes:** API deployment, Redis, ConfigMap, Services (`deployments/kubernetes/`)
 - **Fabric scripts:** setup (clone samples, `prereq`, up + channel), deploy, cross-border deploy, teardown, wait

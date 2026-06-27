@@ -4,6 +4,17 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+## [0.9.3] - 2026-06-28
+
+### Fixed
+
+- Integration CI: clone `fabric-samples` from `main` (no `v2.5.12` tag exists upstream)
+- Lint: gofmt imports, unused handler param, HSM signer wiring cleanup
+
+### Changed
+
+- README phase table and version aligned to v0.9.2 scope
+
 ## [0.9.2] - 2026-06-27
 
 ### Fixed

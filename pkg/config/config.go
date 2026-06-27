@@ -167,7 +167,7 @@ func applyFabricHSMEnvOverrides(fabricCfg *FabricConfig, prefix ...string) {
 		keyPrefix = prefix[0]
 	}
 
-	enabled := os.Getenv(keyPrefix + "HSM_ENABLED") == "true"
+	enabled := os.Getenv(keyPrefix+"HSM_ENABLED") == "true"
 	if !enabled && fabricCfg.HSM == nil {
 		return
 	}
