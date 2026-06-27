@@ -76,6 +76,41 @@ fabric:
 	assert.Equal(t, "localhost:9051", cfg.FabricOrg2.PeerEndpoint)
 }
 
+func TestLoadFabricHSMFromEnv(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "config.yaml")
+	content := `port: 8080
+redis_url: redis://localhost:6379
+cache_ttl: 5m
+max_connections: 100
+timeout: 30s
+sanctions_api_url: https://api.sanctions.example.com
+fabric:
+  msp_id: Org1MSP
+  cert_path: /tmp/cert.pem
+  key_path: /tmp/key.pem
+  tls_cert_path: /tmp/tls.pem
+  peer_endpoint: localhost:7051
+  gateway_peer: peer0.org1.example.com
+  channel_name: hyperidentity-channel
+  contract_name: hyperidentity
+`
+	require.NoError(t, os.WriteFile(path, []byte(content), 0o600))
+
+	t.Setenv("FABRIC_HSM_ENABLED", "true")
+	t.Setenv("FABRIC_HSM_LIBRARY", "/usr/lib/libsofthsm2.so")
+	t.Setenv("FABRIC_HSM_PIN", "1234")
+	t.Setenv("FABRIC_HSM_TOKEN_LABEL", "hyperidentity")
+	t.Setenv("FABRIC_HSM_KEY_LABEL", "gateway-key")
+
+	cfg, err := config.Load(path)
+	require.NoError(t, err)
+	require.NotNil(t, cfg.Fabric.HSM)
+	assert.True(t, cfg.Fabric.HSM.Enabled)
+	assert.Equal(t, "/usr/lib/libsofthsm2.so", cfg.Fabric.HSM.LibraryPath)
+	assert.Equal(t, "hyperidentity", cfg.Fabric.HSM.TokenLabel)
+}
+
 func TestLoadInvalidConfig(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "config.yaml")

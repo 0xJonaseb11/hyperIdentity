@@ -12,14 +12,23 @@ import (
 )
 
 type FabricConfig struct {
-	MSPID        string `yaml:"msp_id" validate:"required"`
-	CertPath     string `yaml:"cert_path" validate:"required"`
-	KeyPath      string `yaml:"key_path" validate:"required"`
-	TLSCertPath  string `yaml:"tls_cert_path" validate:"required"`
-	PeerEndpoint string `yaml:"peer_endpoint" validate:"required"`
-	GatewayPeer  string `yaml:"gateway_peer" validate:"required"`
-	ChannelName  string `yaml:"channel_name" validate:"required"`
-	ContractName string `yaml:"contract_name" validate:"required"`
+	MSPID        string     `yaml:"msp_id" validate:"required"`
+	CertPath     string     `yaml:"cert_path" validate:"required"`
+	KeyPath      string     `yaml:"key_path" validate:"required_without=HSM"`
+	TLSCertPath  string     `yaml:"tls_cert_path" validate:"required"`
+	PeerEndpoint string     `yaml:"peer_endpoint" validate:"required"`
+	GatewayPeer  string     `yaml:"gateway_peer" validate:"required"`
+	ChannelName  string     `yaml:"channel_name" validate:"required"`
+	ContractName string     `yaml:"contract_name" validate:"required"`
+	HSM          *HSMConfig `yaml:"hsm"`
+}
+
+type HSMConfig struct {
+	Enabled     bool   `yaml:"enabled"`
+	LibraryPath string `yaml:"library_path"`
+	Pin         string `yaml:"pin"`
+	TokenLabel  string `yaml:"token_label"`
+	KeyLabel    string `yaml:"key_label"`
 }
 
 type Config struct {
@@ -146,6 +155,40 @@ func applyEnvOverrides(cfg *Config) {
 	}
 
 	applyFabricOrg2EnvOverrides(cfg)
+	applyFabricHSMEnvOverrides(&cfg.Fabric)
+	if cfg.FabricOrg2 != nil {
+		applyFabricHSMEnvOverrides(cfg.FabricOrg2, "FABRIC_ORG2_")
+	}
+}
+
+func applyFabricHSMEnvOverrides(fabricCfg *FabricConfig, prefix ...string) {
+	keyPrefix := "FABRIC_"
+	if len(prefix) > 0 && prefix[0] != "" {
+		keyPrefix = prefix[0]
+	}
+
+	enabled := os.Getenv(keyPrefix + "HSM_ENABLED") == "true"
+	if !enabled && fabricCfg.HSM == nil {
+		return
+	}
+	if fabricCfg.HSM == nil {
+		fabricCfg.HSM = &HSMConfig{}
+	}
+	if enabled {
+		fabricCfg.HSM.Enabled = true
+	}
+	if v := os.Getenv(keyPrefix + "HSM_LIBRARY"); v != "" {
+		fabricCfg.HSM.LibraryPath = v
+	}
+	if v := os.Getenv(keyPrefix + "HSM_PIN"); v != "" {
+		fabricCfg.HSM.Pin = v
+	}
+	if v := os.Getenv(keyPrefix + "HSM_TOKEN_LABEL"); v != "" {
+		fabricCfg.HSM.TokenLabel = v
+	}
+	if v := os.Getenv(keyPrefix + "HSM_KEY_LABEL"); v != "" {
+		fabricCfg.HSM.KeyLabel = v
+	}
 }
 
 func applyFabricOrg2EnvOverrides(cfg *Config) {
