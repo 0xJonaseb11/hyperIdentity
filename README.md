@@ -1,557 +1,282 @@
 # HyperIdentity
 
-Cross-border digital identity and credential verification platform built on Hyperledger Fabric.
+Cross-border digital identity and credential verification on [Hyperledger Fabric](https://hyperledger-fabric.readthedocs.io/).
 
-## Project status
+**Version:** [0.9.5](CHANGELOG.md) · **API docs:** [`/api/docs`](http://localhost:8080/api/docs) (when running) · **License:** Apache 2.0
 
-| Phase | Scope | Status |
-|-------|-------|--------|
-| 0 | Foundation, scaffold, chaincode stubs | Done |
-| 1 | Chaincode core, PDC, batch issuance, CouchDB indexes | Done |
-| 2 | Fabric Gateway client, repositories, Redis cache | Done |
-| 3 | REST API v1, auth, rate limiting, OpenAPI | Done |
-| 4 | Docker stack, scripts, integration tests, Kubernetes | Done |
-| 5 | Sanctions oracle, Prometheus metrics, benchmarks | Done |
-| 6 | CI, Docker checks, migration API, IPFS documents | Done |
-| 7 | Migration list/fail, CouchDB index, endorsement templates | Done |
-| 8 | Deploy hardening, Org2 cross-border deploy, credential IPFS | Done |
-| 9 | State-based endorsement on migration keys at runtime | Done |
-| 10 | Migration endorsement policy REST API | Done |
-| 11 | Org2 gateway client + cross-border apply integration tests | Done |
-| 12 | Dual-org migration apply via state endorsement orchestration | Done |
-| 13 | Multi-jurisdiction validator registry + REST API | Done |
-| 14 | Identity/credential cross-border state endorsement | Done |
-| 15 | GDPR erasure + credential selective disclosure proofs | Done |
-| 16 | Swagger UI + embedded OpenAPI spec | Done |
-| 17 | Load test harness + CI latency gates | Done |
-| 18 | HSM PKCS#11 gateway signing (production build `-tags=hsm`) | Done |
-| 19 | Production network stack + K8s secrets + SoftHSM | Done |
-| 20 | Prod smoke Fabric round-trip, `/ready` Fabric probe, coverage push | Done |
+HyperIdentity lets organizations issue verifiable identities and credentials, verify them across jurisdictions, and coordinate cross-border policy changes on a permissioned blockchain. Personal data stays in Fabric private data collections; the public ledger holds only what is needed for verification and audit.
 
-**Version:** 0.9.5 (see [CHANGELOG.md](CHANGELOG.md))
+---
 
-## Features supported now
+## Who it is for
 
-### Chaincode (Hyperledger Fabric)
+| Audience | What you get |
+|----------|--------------|
+| **Integrators / developers** | REST API v1, OpenAPI spec, Swagger UI, Docker and Kubernetes manifests |
+| **Identity issuers** | Issue and manage foundational identities with PII off the public ledger |
+| **Credential issuers** | Issue credentials, batch issuance with Merkle proofs, optional IPFS document storage |
+| **Verifiers (banks, employers, border agencies)** | Verify identity status, run sanctions checks, validate across jurisdictions |
+| **Platform operators** | Redis-backed API, Prometheus metrics, health/readiness probes, production compose stack |
 
-- CouchDB indexes: `configs/couchdb/indexes/` (identity, credential, migration)
-- Private data collection: `configs/fabric/collections/identity-pii.json` (`identityPII`, Org1+Org2 policy)
-- Cross-border endorsement templates: `configs/fabric/endorsement/`
-- **Identity contract**
-  - Issue identity with public state on ledger and PII in `identityPII` private data collection
-  - Get public identity, suspend identity, get PII (collection-scoped), GDPR erasure
-  - State-based cross-border endorsement when `nationality` ≠ `issuingCountry`
-  - Composite keys for status and issuing-country queries
-- **Credential contract**
-  - Issue single credential with optional `documentHash` (SHA-256 of backing document)
-  - Batch credential issuance with Merkle root and selective disclosure proofs
-  - State-based cross-border endorsement when `holderCountry` ≠ `issuerCountry`
-  - Get credential by ID
-- **Migration contract**
-  - Register, get, apply, and fail cross-border migrations
-  - List migrations by status (`PENDING`, `APPLIED`, `FAILED`) via composite-key query
-  - State-based endorsement on migration keys (`Org1MSP` + `Org2MSP`) when source and target countries differ
-- **Events** on identity, credential, and migration lifecycle operations
-- **Unit tests** with in-memory mock stub
+---
 
-### Client layer
+## Capabilities
 
-- YAML config loader with validation and environment overrides
-- Fabric Gateway connection (TLS + X.509 identity or PKCS#11 HSM via `FABRIC_HSM_*`); optional second gateway for Org2 (`fabric_org2` / `FABRIC_ORG2_*`)
-- Fabric-backed identity, credential, and migration repositories
-- Cross-border migration apply/fail submit with `WithEndorsingOrganizations` when per-key policy requires multiple MSPs
-- Redis read-through cache for identity lookups (5-minute TTL, configurable)
-- Sanctions oracle HTTP client with 24h Redis cache
-- IPFS HTTP store for off-chain document storage (`ipfs_enabled`)
-- Credential issuance uploads to IPFS when `documentBase64` is provided and IPFS is enabled
-- Prometheus metrics registry (injected, no globals)
-- Bootstrap wiring: config → Redis → gateway → services
+- **Identities** — issue, read, suspend, and GDPR erasure with PII in a private data collection
+- **Credentials** — single or batch issuance, selective disclosure proofs, cross-border endorsement when holder and issuer countries differ
+- **Verifications** — identity lookup with optional sanctions oracle screening (24h cache)
+- **Cross-border migrations** — register, apply, and fail schema/policy migrations with multi-org endorsement when countries differ
+- **Jurisdictions** — pluggable country validators and a validate-across-countries API
+- **Security** — API key auth, per-IP rate limiting, Ed25519 signatures, optional PKCS#11 HSM gateway signing
 
-### REST API v1
-
-| Method | Path | Description |
-|--------|------|-------------|
-| GET | `/health` | Liveness probe |
-| GET | `/ready` | Readiness (Redis + Fabric connectivity) |
-| GET | `/api/v1/identities/{id}` | Get public identity |
-| POST | `/api/v1/identities` | Issue identity |
-| POST | `/api/v1/identities/{id}/erase` | GDPR erasure (purge PII, minimize public state) |
-| GET | `/api/v1/credentials/{id}` | Get credential |
-| GET | `/api/v1/credentials/disclosure-proof` | Merkle disclosure proof for batch credential (`batchId`, `leafIndex`) |
-| POST | `/api/v1/credentials` | Issue credential (`documentHash` and/or `documentBase64` for IPFS upload) |
-| POST | `/api/v1/verifications` | Verify identity (+ sanctions when enabled) |
-| GET | `/api/v1/migrations` | List migrations by `status` query (default `PENDING`) |
-| GET | `/api/v1/migrations/{id}` | Get migration |
-| GET | `/api/v1/migrations/{id}/endorsement` | Get MSP IDs required to endorse updates to this migration |
-| POST | `/api/v1/migrations` | Register migration |
-| POST | `/api/v1/migrations/{id}/apply` | Apply migration |
-| POST | `/api/v1/migrations/{id}/fail` | Fail migration |
-| POST | `/api/v1/documents` | Store document on IPFS (when `ipfs_enabled`) |
-| GET | `/api/v1/jurisdictions` | List supported jurisdiction validators |
-| POST | `/api/v1/jurisdictions/validate` | Validate identity across country codes |
-
-- Optional Bearer / `X-API-Key` authentication (`api_key` in config)
-- Per-IP rate limiting (`rate_limit_rps`, default 100)
-- Sanctions oracle: `POST {sanctions_api_url}/v1/check` with 24h Redis cache (`sanctions_enabled`)
-- Prometheus: `GET http://localhost:9090/metrics` when `metrics_enabled: true`
-- OpenAPI 3.0 spec: `configs/api/openapi.yaml`
-- Swagger UI: `GET /api/docs` (loads embedded spec from `/api/openapi.yaml`)
-
-### Infrastructure and tooling
-
-- **CI:** GitHub Actions — unit tests, golangci-lint, benchmark smoke, load gates (`.github/workflows/ci.yaml`); Fabric integration (`.github/workflows/integration.yaml`); production stack e2e (`.github/workflows/production.yaml`)
-- **Docker Compose:** Redis (always), API (optional `api` profile), dev stack without profiles
-- **Kubernetes:** API deployment, Redis, ConfigMap, Services (`deployments/kubernetes/`)
-- **Fabric scripts:** setup (clone samples, `prereq`, up + channel), deploy, cross-border deploy, teardown, wait
-- **Docker helpers:** `check-docker` with macOS PATH resolution, `compose.sh` wrapper
-- **Preflight checks:** `check-fabric-bin`, `check-org2`
-- **Integration tests:** `test/fabric_integration/` (`fabric_integration` build tag)
+---
 
 ## Architecture
 
 ```
                     ┌──────────────┐
-                    │  IPFS node   │  optional (documents)
+                    │  IPFS node   │  optional (document storage)
                     └──────▲───────┘
                            │
-┌─────────────┐     ┌──────┴───────┐     ┌─────────────────────┐
-│  REST API   │────▶│ Client layer │────▶│ Hyperledger Fabric  │
-│  cmd/api    │     │ + Redis cache│     │ chaincode + PDC       │
-└─────────────┘     └──────────────┘     └─────────────────────┘
+┌─────────────┐     ┌──────┴───────┐     ┌──────────────────────────┐
+│  REST API   │────▶│ Client layer │────▶│ Hyperledger Fabric       │
+│  :8080      │     │ + Redis cache│     │ chaincode + private data │
+└─────────────┘     └──────────────┘     └──────────────────────────┘
+       │
+       └── Prometheus metrics :9090 (when enabled)
 ```
 
-- **Chaincode** (`cmd/chaincode`): identity, credential, migration contracts
-- **Client** (`cmd/client`): Fabric Gateway client for off-chain services
-- **API** (`cmd/api`): HTTP gateway over client services
+The API is stateless. It connects to Fabric via the Gateway SDK using your organization's MSP credentials. Redis caches hot identity reads (default 5 minutes).
 
-## Prerequisites
-
-- Go 1.25+
-- Docker and Docker Compose (Docker Desktop on macOS)
-- `golangci-lint` (optional, for `make lint`; required in CI)
-- For Fabric integration: ~8 GB RAM, Docker resources for test-network
-
-Copy environment template:
-
-```bash
-cp .env.example .env
-```
+---
 
 ## Quick start
 
-### 1. Build
+### Prerequisites
+
+- Go 1.25+
+- Docker and Docker Compose (Docker Desktop on macOS)
+- ~8 GB RAM for the local Fabric test network
 
 ```bash
-make build
+git clone git@github.com:0xJonaseb11/hyperIdentity.git
+cd hyperIdentity
+cp .env.example .env
 ```
 
-Binaries are written to `bin/chaincode`, `bin/client`, and `bin/api`.
-
-### 2. Unit tests
+### Local development (≈15 min)
 
 ```bash
-make test
-```
+make build              # bin/chaincode, bin/client, bin/api
+make docker-up          # Redis
+make setup              # Fabric test-network + channel
+make deploy-cross-border # chaincode with Org1+Org2 policy
+make wait-fabric
 
-### 3. Start Redis
-
-```bash
-make docker-up
-```
-
-### 4. Fabric test-network (local development)
-
-```bash
-make check-docker   # verify Docker CLI + daemon
-make setup          # clone fabric-samples, install binaries, start network, create channel
-make deploy         # deploy chaincode with PDC config
-make wait-fabric    # optional: wait for peer
-```
-
-Cross-border chaincode (Org1 + Org2 endorsement):
-
-```bash
-make check-org2
-make deploy-cross-border
-```
-
-### 5. Run API locally
-
-Requires Redis and a running Fabric network with deployed chaincode.
-
-```bash
 CONFIG_PATH=configs/config.yaml go run cmd/api/main.go
 ```
 
-Or use the built binary:
+Open [http://localhost:8080/api/docs](http://localhost:8080/api/docs) for interactive API documentation.
+
+### Production-like stack (Docker)
 
 ```bash
-CONFIG_PATH=configs/config.yaml ./bin/api
+make prod-setup   # Fabric + deploy + export MSP crypto
+make prod-up      # Redis + API on fabric_test network
+make prod-smoke   # health, ready, swagger, Fabric identity round-trip
+make prod-down
+make teardown     # stop Fabric when finished
 ```
 
-### 6. Run client
+---
+
+## API overview
+
+Base URL: `http://localhost:8080` (default). All `/api/v1/*` routes require authentication when `api_key` is configured.
+
+| Method | Path | Description |
+|--------|------|-------------|
+| GET | `/health` | Liveness |
+| GET | `/ready` | Readiness (Redis + Fabric) |
+| GET | `/api/docs` | Swagger UI |
+| GET | `/api/openapi.yaml` | OpenAPI 3.0 spec |
+| GET | `/api/v1/identities/{id}` | Get public identity |
+| POST | `/api/v1/identities` | Issue identity |
+| POST | `/api/v1/identities/{id}/erase` | GDPR erasure |
+| GET | `/api/v1/credentials/{id}` | Get credential |
+| POST | `/api/v1/credentials` | Issue credential |
+| GET | `/api/v1/credentials/disclosure-proof` | Merkle disclosure proof |
+| POST | `/api/v1/verifications` | Verify identity |
+| GET | `/api/v1/migrations` | List migrations (`?status=PENDING`) |
+| POST | `/api/v1/migrations` | Register migration |
+| POST | `/api/v1/migrations/{id}/apply` | Apply migration |
+| POST | `/api/v1/migrations/{id}/fail` | Fail migration |
+| GET | `/api/v1/migrations/{id}/endorsement` | Required endorsing MSPs |
+| GET | `/api/v1/jurisdictions` | Supported countries |
+| POST | `/api/v1/jurisdictions/validate` | Validate identity across countries |
+| POST | `/api/v1/documents` | Store document on IPFS (when enabled) |
+
+### Authentication
+
+Set `api_key` in config or `API_KEY` in the environment. Send on protected routes:
 
 ```bash
-CONFIG_PATH=configs/config.yaml go run cmd/client/main.go
+export API_KEY=your-secret-key
+curl -H "X-API-Key: $API_KEY" http://localhost:8080/api/v1/jurisdictions
+# or
+curl -H "Authorization: Bearer $API_KEY" ...
 ```
 
-## Docker
+Public routes (no key): `/health`, `/ready`, `/api/docs`, `/api/openapi.yaml`.
 
-### Redis only (default)
+### Example: issue and verify an identity
 
-```bash
-make docker-up
-```
-
-### Redis + API container
-
-Fabric must be running on the host (`make setup && make deploy`). The API container mounts crypto material and connects to the peer via `host.docker.internal`.
+DIDs must match `did:hyperidentity:<64 hex chars>`.
 
 ```bash
-make docker-up-api
-```
+export API_KEY=your-secret-key
+DID="did:hyperidentity:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
 
-### Dev stack (no profile)
-
-```bash
-make docker-dev
-```
-
-### Stop containers
-
-```bash
-make docker-down
-```
-
-## Kubernetes
-
-Apply manifests (expects a built `hyperidentity/api:latest` image and reachable Fabric peer):
-
-```bash
-make k8s-apply
-```
-
-Manifests live under `deployments/kubernetes/`.
-
-## API examples
-
-Health:
-
-```bash
-curl http://localhost:8080/health
-curl http://localhost:8080/ready
-```
-
-With API key (when `api_key` is set in config):
-
-```bash
-export API_KEY=your-key
-curl -H "Authorization: Bearer $API_KEY" http://localhost:8080/api/v1/identities/did:hyperidentity:abc123
-```
-
-Issue identity:
-
-```bash
 curl -X POST http://localhost:8080/api/v1/identities \
   -H "Content-Type: application/json" \
-  -d '{
-    "id": "did:hyperidentity:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-    "givenNames": ["Jane"],
-    "familyName": "Doe",
-    "birthDate": 631152000,
-    "nationality": "US"
-  }'
-```
-
-Issue credential (with optional IPFS document upload when `ipfs_enabled: true`):
-
-```bash
-DOC_B64=$(echo -n '{"type":"passport","number":"X123"}' | base64)
-curl -X POST http://localhost:8080/api/v1/credentials \
-  -H "Content-Type: application/json" \
+  -H "X-API-Key: $API_KEY" \
   -d "{
-    \"id\": \"cred-passport-001\",
-    \"holderDid\": \"did:hyperidentity:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",
-    \"issuerDid\": \"did:hyperidentity:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",
-    \"type\": \"passport\",
-    \"documentBase64\": \"${DOC_B64}\"
+    \"id\": \"$DID\",
+    \"givenNames\": [\"Jane\"],
+    \"familyName\": \"Doe\",
+    \"birthDate\": 631152000,
+    \"nationality\": \"US\",
+    \"issuingCountry\": \"US\"
   }"
-```
 
-Verify identity:
+curl -H "X-API-Key: $API_KEY" "http://localhost:8080/api/v1/identities/$DID"
 
-```bash
 curl -X POST http://localhost:8080/api/v1/verifications \
   -H "Content-Type: application/json" \
-  -d '{"identityId": "did:hyperidentity:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}'
+  -H "X-API-Key: $API_KEY" \
+  -d "{\"identityId\": \"$DID\"}"
 ```
 
-Register and list migrations:
+More examples (credentials, migrations, IPFS) are in the Swagger UI and in `configs/api/openapi.yaml`.
 
-```bash
-curl -X POST http://localhost:8080/api/v1/migrations \
-  -H "Content-Type: application/json" \
-  -d '{
-    "id": "migration-001",
-    "identityDid": "did:hyperidentity:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-    "sourceCountry": "US",
-    "targetCountry": "GB",
-    "version": "1.0.0"
-  }'
+---
 
-curl "http://localhost:8080/api/v1/migrations?status=PENDING"
-curl "http://localhost:8080/api/v1/migrations/migration-001/endorsement"
-curl -X POST "http://localhost:8080/api/v1/migrations/migration-001/apply"
-curl -X POST "http://localhost:8080/api/v1/migrations/migration-001/fail"
-```
+## Configuration
 
-Store document on IPFS (`ipfs_enabled: true`):
+Primary config file: `configs/config.yaml` (override with `CONFIG_PATH`).
 
-```bash
-curl -X POST http://localhost:8080/api/v1/documents \
-  -H "Content-Type: application/octet-stream" \
-  --data-binary @document.pdf
-```
+| Variable | Description |
+|----------|-------------|
+| `CONFIG_PATH` | Path to YAML config |
+| `API_KEY` | API authentication secret |
+| `REDIS_ADDR` | Redis address (default `localhost:6379`) |
+| `FABRIC_MSP_ID`, `FABRIC_CHANNEL_NAME`, `FABRIC_CONTRACT_NAME` | Fabric connection |
+| `FABRIC_CERT_PATH`, `FABRIC_KEY_PATH`, `FABRIC_TLS_CERT_PATH` | Org1 MSP material |
+| `FABRIC_PEER_ENDPOINT`, `FABRIC_GATEWAY_PEER` | Peer gRPC and TLS hostname |
+| `FABRIC_ORG2_*` | Optional second org for cross-border submits |
+| `SANCTIONS_ENABLED`, `SANCTIONS_API_URL`, `SANCTIONS_API_KEY` | Sanctions oracle |
+| `IPFS_ENABLED`, `IPFS_API_URL` | Off-chain document storage |
+| `METRICS_ENABLED`, `METRICS_PORT` | Prometheus scrape endpoint |
+| `FABRIC_HSM_*` | PKCS#11 HSM signing (`-tags=hsm` build) |
 
-## Make targets
+See `.env.example` for a full local template and `configs/config.production.yaml` for the production compose profile.
 
-| Target | Description |
-|--------|-------------|
-| `make help` | List all targets |
-| `make build` | Build all binaries |
-| `make test` | Unit tests with coverage |
-| `make integration-test` | Fabric integration tests |
-| `make bench` | Go benchmarks |
-| `make lint` | golangci-lint |
-| `make fmt` | gofmt + go mod tidy |
-| `make clean` | Remove `bin/` and coverage files |
-| `make check-docker` | Verify Docker CLI, daemon, and compose |
-| `make check-fabric-bin` | Verify Fabric `peer` binary is installed |
-| `make check-org2` | Verify Org2 crypto material from test-network |
-| `make setup` | Start Fabric test-network and create channel |
-| `make teardown` | Stop Fabric test-network |
-| `make deploy` | Deploy chaincode with PDC config |
-| `make deploy-cross-border` | Deploy with Org1+Org2 endorsement policy |
-| `make wait-fabric` | Wait for peer endpoint |
-| `make docker-up` | Start Redis |
-| `make docker-up-api` | Start Redis + API |
-| `make docker-down` | Stop compose stack |
-| `make docker-dev` | Dev compose stack |
-| `make docker-build` | Build API image |
-| `make k8s-apply` | Apply Kubernetes manifests |
+---
 
-## Scripts
+## Deployment
 
-| Script | Purpose |
-|--------|---------|
-| `scripts/setup.sh` | Clone fabric-samples, run `prereq`, start test-network, create channel |
-| `scripts/deploy.sh` | Deploy chaincode with PDC and optional `FABRIC_SIGNATURE_POLICY` |
-| `scripts/deploy-cross-border.sh` | Deploy with `configs/fabric/endorsement/cross-border.policy` |
-| `scripts/teardown.sh` | Tear down test-network |
-| `scripts/wait-for-fabric.sh` | Block until peer is reachable |
-| `scripts/check-docker.sh` | Docker CLI/daemon/compose preflight |
-| `scripts/check-fabric-bin.sh` | Verify `fabric-samples/bin/peer` exists |
-| `scripts/check-org2.sh` | Verify Org2 crypto material |
-| `scripts/compose.sh` | Docker compose wrapper with PATH resolution |
-| `scripts/test.sh [unit\|integration\|all]` | Run test suites |
+### Docker Compose
 
-## Environment variables
+| Profile | Command | Contents |
+|---------|---------|----------|
+| Dev | `make docker-dev` | Redis + API |
+| API only | `make docker-up-api` | Requires Fabric on host |
+| Production | `make prod-up` | Redis (AOF) + API on `fabric_test` network |
 
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `CONFIG_PATH` | `configs/config.yaml` | Application config file |
-| `API_PORT` | `8080` | API listen port |
-| `API_KEY` | optional | Bearer or `X-API-Key` for protected routes |
-| `REDIS_ADDR` | `localhost:6379` | Redis address |
-| `SANCTIONS_API_KEY` | optional | Bearer token for sanctions oracle |
-| `SANCTIONS_ENABLED` | `false` in local config | Enable sanctions screening on verify |
-| `METRICS_ENABLED` | `true` in local config | Expose Prometheus metrics server |
-| `METRICS_PORT` | `9090` | Metrics listen port |
-| `IPFS_API_URL` | `http://127.0.0.1:5001` | IPFS HTTP API |
-| `IPFS_ENABLED` | `false` | Enable IPFS document upload and credential `documentBase64` flow |
-| `FABRIC_MSP_ID` | `Org1MSP` | Fabric MSP ID |
-| `FABRIC_CHANNEL_NAME` | `hyperidentity-channel` | Fabric channel |
-| `FABRIC_CONTRACT_NAME` | `hyperidentity` | Chaincode name |
-| `FABRIC_CERT_PATH` | from `.env.example` | Org1 user certificate |
-| `FABRIC_KEY_PATH` | from `.env.example` | Org1 private key or keystore directory |
-| `FABRIC_TLS_CERT_PATH` | from `.env.example` | Org1 peer TLS CA certificate |
-| `FABRIC_PEER_ENDPOINT` | `localhost:7051` | gRPC peer endpoint |
-| `FABRIC_GATEWAY_PEER` | `peer0.org1.example.com` | Gateway peer hostname |
-| `FABRIC_CC_VERSION` | `1.0` | Chaincode version for deploy |
-| `FABRIC_CC_SEQUENCE` | `1` | Chaincode sequence for deploy (increment on upgrade) |
-| `FABRIC_SIGNATURE_POLICY` | optional | Custom endorsement policy (see `make deploy-cross-border`) |
+Crypto for container mounts: `make prod-export-crypto` → `deployments/fabric/crypto/` (gitignored).
 
-See `.env.example` for Org2 path references and a full local development template.
-
-## Project layout
-
-```
-cmd/              Application entrypoints (chaincode, client, api)
-internal/
-  chaincode/      Fabric smart contracts
-  client/         Gateway client, repositories, services, IPFS
-  api/            HTTP handlers, middleware, router
-pkg/              Shared libraries (config, fabric, redis, logger)
-configs/          YAML config, OpenAPI, CouchDB indexes, PDC, endorsement policies
-deployments/      Docker and Kubernetes manifests
-scripts/          Setup, deploy, teardown, preflight, test helpers
-test/             Integration tests and benchmarks
-.github/          CI workflows
-```
-
-## Integration tests
-
-Requires a running Fabric test-network with deployed chaincode:
-
-```bash
-make setup
-make deploy-cross-border
-make integration-test
-```
-
-For Org2 gateway tests, uncomment `FABRIC_ORG2_*` paths in `.env` (see `.env.example`).
-
-Tests use the `fabric_integration` build tag and skip gracefully when Fabric is unreachable. Cross-border apply tests expect Org1-only submit to fail when state endorsement requires both orgs.
-
-GitHub Actions runs the same suite on pushes to `main` via `.github/workflows/integration.yaml` (also available via **workflow_dispatch**).
-
-## Troubleshooting
-
-### Docker
-
-`make docker-up`, `make setup`, and other Docker targets run `make check-docker` first. The check script also looks for the Docker CLI under common macOS install paths when it is missing from `PATH` (typical in IDE terminals before Docker Desktop links `/usr/local/bin/docker`).
-
-| Error | Fix |
-|-------|-----|
-| `docker CLI not found on PATH` | Open Docker Desktop once (Settings → Advanced → enable CLI tools), or add `/Applications/Docker.app/Contents/Resources/bin` to your shell `PATH`. |
-| `docker daemon is not running` | Start Docker Desktop and wait until it reports running. |
-| `docker compose is not available` | Update Docker Desktop to a version with the Compose V2 plugin. |
-
-```bash
-make check-docker
-```
-
-### Fabric deploy
-
-| Error | Fix |
-|-------|-----|
-| `peer: command not found` or `Fabric peer binary not found` | Run `make setup` (installs binaries via `network.sh prereq`). |
-| `The chaincode language golang is not supported` | Current deploy uses `-ccl go` (not `golang`). |
-| Chaincode already defined | Increment `FABRIC_CC_SEQUENCE` and redeploy. |
-
-```bash
-make setup
-make deploy
-```
-
-### Multi-org endorsement
-
-Cross-border migrations can require multiple org signatures. Policy templates live in `configs/fabric/endorsement/`.
-
-The Fabric test-network includes Org1 and Org2 on the same channel after `make setup`.
-
-```bash
-make check-org2
-make deploy-cross-border
-```
-
-Or set a custom policy:
-
-```bash
-export FABRIC_SIGNATURE_POLICY="AND('Org1MSP.member','Org2MSP.member')"
-make deploy
-```
-
-Requires both orgs on the channel (default test-network setup). Cross-border migrations (`sourceCountry` ≠ `targetCountry`) also get per-key state endorsement at registration via `RegisterMigration`.
-
-## Production deployment
-
-HyperIdentity production splits into **stateless API** (Redis + HTTP) and **Fabric connectivity** (gateway identity, TLS material, peer endpoints). The API does not embed a Fabric peer; it connects to your organization's gateway peer(s).
-
-### One-command staging stack (local production-like)
-
-Requires Docker with ~8 GB RAM for Fabric peers.
-
-```bash
-make prod-setup    # Fabric Org1+Org2, cross-border chaincode, export MSP crypto
-make prod-up       # Redis (AOF) + API on docker network fabric_test
-curl http://localhost:8080/health
-curl http://localhost:8080/api/docs
-make prod-down     # stop API + Redis (Fabric keeps running until make teardown)
-make prod-smoke    # health, ready (Redis + Fabric), jurisdictions, swagger, identity issue/get
-```
-
-Crypto exports to `deployments/fabric/crypto/` (gitignored). The API container mounts this read-only and connects to peers by hostname on the `fabric_test` network.
-
-### HSM signing (SoftHSM)
-
-```bash
-make setup-softhsm          # init token + generate/import gateway key
-make build-hsm-api          # CGO build with -tags=hsm
-make docker-prod-build-hsm  # API image with PKCS#11 support
-```
-
-Set `FABRIC_HSM_*` env vars (see `.env.example`) and use the HSM cert for gateway identity in production.
-
-### Prerequisites
-
-| Component | Requirement |
-|-----------|-------------|
-| Fabric | Channel with deployed `hyperidentity` chaincode; Org1 + Org2 for cross-border |
-| Redis | Persistent deployment (AOF/RDB or managed Redis) |
-| API secrets | `API_KEY`, `SANCTIONS_API_KEY`, Fabric cert/key paths or mounted secrets |
-| TLS | Mutual TLS between API and Fabric peers; terminate HTTP TLS at ingress |
-
-### Kubernetes (reference manifests)
+### Kubernetes
 
 ```bash
 make docker-build
-make k8s-apply-prod   # production ConfigMap + base manifests
+make prod-export-crypto
+make k8s-apply-prod
 ```
 
-See `deployments/kubernetes/secret-fabric.example.yaml` for MSP Secret layout. Create secrets before applying:
+Mount Fabric MSP material via Secrets — see `deployments/kubernetes/secret-fabric.example.yaml`. Replace `hyperidentity/api:latest` with your registry image before production use.
+
+### HSM signing
 
 ```bash
-make prod-export-crypto
-kubectl create secret generic hyperidentity-fabric-org1 \
-  --from-file=signcerts=deployments/fabric/crypto/org1/msp/signcerts/cert.pem \
-  --from-file=keystore=deployments/fabric/crypto/org1/msp/keystore/$(ls deployments/fabric/crypto/org1/msp/keystore) \
-  --from-file=tls-ca.crt=deployments/fabric/crypto/org1/tls/ca.crt
+make setup-softhsm
+make build-hsm-api          # -tags=hsm
+make docker-prod-build-hsm
 ```
 
-Manifests live in `deployments/kubernetes/`. Before production:
+Configure `FABRIC_HSM_*` in `.env.example`. Use SoftHSM for development; use a production HSM in live environments.
 
-1. Replace `hyperidentity/api:latest` with your registry image and digest-pinned tag.
-2. Mount Fabric MSP material via **Secrets** (never commit certs/keys to git).
-3. Inject env overrides: `FABRIC_CERT_PATH`, `FABRIC_KEY_PATH`, `FABRIC_TLS_CERT_PATH`, `FABRIC_PEER_ENDPOINT`, `FABRIC_ORG2_*` when cross-border apply is required.
-4. Set `api_key` in ConfigMap/Secret and enforce auth on all `/api/v1/*` routes.
-5. Scale API replicas horizontally; use a single Redis with persistence or a managed cache.
+### Operational notes
 
-### Environment hardening
+- Run the API in the same network/VPC as Fabric peers (gateway needs gRPC + TLS to peers).
+- Set a strong `api_key`; rotate via your secret manager.
+- Enable `sanctions_enabled` only with a live oracle endpoint.
+- Cross-border migrations require chaincode deployed with Org1+Org2 endorsement (`make deploy-cross-border`).
 
-| Setting | Production guidance |
-|---------|---------------------|
-| `api_key` | Required; rotate via secret manager |
-| `rate_limit_rps` | Tune per ingress capacity (default 100) |
-| `sanctions_enabled` | Enable with live oracle URL and key |
-| `metrics_enabled` | Enable; scrape `:9090/metrics` from Prometheus |
-| `ipfs_enabled` | Enable only when IPFS cluster is production-grade |
+---
 
-### Fabric operations
+## Development
 
-- Deploy chaincode with `make deploy-cross-border` (or `FABRIC_SIGNATURE_POLICY`) before serving cross-border migrations.
-- Increment `FABRIC_CC_SEQUENCE` on every chaincode upgrade; run integration tests after deploy.
-- Org2 gateway env vars must be set on API pods that submit cross-border migration apply/fail transactions.
-- Backup CouchDB peer state and private data collections per your jurisdiction's retention policy.
+### Common commands
 
-### Hosted API without Fabric
+```bash
+make help              # all targets
+make test              # unit tests + coverage
+make integration-test  # Fabric integration (requires test-network)
+make lint              # golangci-lint
+make fmt               # gofmt + go mod tidy
+make bench             # Go benchmarks
+```
 
-The API can run on platforms like Render for **health/metrics demos** only. Fabric gateway requires access to peer endpoints and MSP material on the same network as peers; run the API adjacent to Fabric (same VPC/K8s cluster), not on ephemeral serverless hosts without peer connectivity.
+### Project layout
+
+```
+cmd/           Entrypoints: chaincode, client, api
+internal/      Chaincode contracts, client services, HTTP API
+pkg/           Shared libraries (config, fabric, redis)
+configs/       YAML, OpenAPI, CouchDB indexes, PDC policies
+deployments/   Docker Compose and Kubernetes
+scripts/       Fabric setup, deploy, smoke tests
+test/          Integration and load tests
+```
+
+### Integration tests
+
+```bash
+make setup && make deploy-cross-border && make integration-test
+```
+
+CI runs unit tests, lint, benchmarks, Fabric integration, and a production stack e2e smoke on every push to `main`.
+
+### Troubleshooting
+
+| Problem | Fix |
+|---------|-----|
+| Docker not found | Start Docker Desktop; run `make check-docker` |
+| `peer: command not found` | Run `make setup` (installs Fabric binaries) |
+| Chaincode deploy fails (already defined) | Increment `FABRIC_CC_SEQUENCE` and redeploy |
+| API cannot reach Fabric from container | Ensure `fabric_test` network exists (`make prod-setup`); check crypto mount permissions |
+| 401 on API routes | Set `X-API-Key` or `Authorization: Bearer` header |
+
+---
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md).
+Contributions are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) for branch workflow, commit message format, and review expectations.
+
+Release history: [CHANGELOG.md](CHANGELOG.md).
+
+---
 
 ## License
 
-Apache 2.0
+Apache License 2.0. See [LICENSE](LICENSE) if present in the repository.

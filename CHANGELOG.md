@@ -4,6 +4,12 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+## [0.9.6] - 2026-06-28
+
+### Changed
+
+- README rewritten for integrators and operators: use cases, quick start, API overview, deployment, and troubleshooting; removed internal phase tracker
+
 ## [0.9.5] - 2026-06-28
 
 ### Added
