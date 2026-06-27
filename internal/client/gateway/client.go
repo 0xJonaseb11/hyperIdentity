@@ -31,7 +31,7 @@ type gatewayContract struct {
 func (c *gatewayContract) EvaluateTransaction(ctx context.Context, name string, args ...string) ([]byte, error) {
 	result, err := c.contract.EvaluateTransaction(name, args...)
 	if err != nil {
-		return nil, fmt.Errorf("evaluate %s: %w", name, err)
+		return nil, formatFabricError(fmt.Sprintf("evaluate %s", name), err)
 	}
 	if err := ctx.Err(); err != nil {
 		return nil, err
@@ -51,7 +51,7 @@ func (c *gatewayContract) SubmitTransactionWithOrgs(ctx context.Context, orgs []
 
 	result, err := c.contract.SubmitWithContext(ctx, name, opts...)
 	if err != nil {
-		return nil, fmt.Errorf("submit %s: %w", name, err)
+		return nil, formatFabricError(fmt.Sprintf("submit %s", name), err)
 	}
 	if err := ctx.Err(); err != nil {
 		return nil, err

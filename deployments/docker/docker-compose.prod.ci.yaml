@@ -1,0 +1,7 @@
+services:
+  api:
+    network_mode: host
+    environment:
+      CONFIG_PATH: /config/config.production-ci.yaml
+    volumes:
+      - ../../configs/config.production-ci.yaml:/config/config.production-ci.yaml:ro
