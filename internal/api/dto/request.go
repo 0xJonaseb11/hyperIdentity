@@ -1,11 +1,12 @@
 package dto
 
 type IssueIdentityRequest struct {
-	ID          string   `json:"id" validate:"required"`
-	GivenNames  []string `json:"givenNames" validate:"required,min=1"`
-	FamilyName  string   `json:"familyName" validate:"required"`
-	BirthDate   int64    `json:"birthDate" validate:"required,min=0"`
-	Nationality string   `json:"nationality" validate:"required"`
+	ID             string   `json:"id" validate:"required"`
+	GivenNames     []string `json:"givenNames" validate:"required,min=1"`
+	FamilyName     string   `json:"familyName" validate:"required"`
+	BirthDate      int64    `json:"birthDate" validate:"required,min=0"`
+	Nationality    string   `json:"nationality" validate:"required"`
+	IssuingCountry string   `json:"issuingCountry"`
 }
 
 type IssueCredentialRequest struct {
@@ -15,6 +16,8 @@ type IssueCredentialRequest struct {
 	Type           string `json:"type" validate:"required"`
 	DocumentHash   string `json:"documentHash"`
 	DocumentBase64 string `json:"documentBase64"`
+	HolderCountry  string `json:"holderCountry"`
+	IssuerCountry  string `json:"issuerCountry"`
 }
 
 type VerifyIdentityRequest struct {

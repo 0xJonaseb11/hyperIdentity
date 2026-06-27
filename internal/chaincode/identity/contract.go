@@ -8,6 +8,7 @@ import (
 	"github.com/hyperledger/fabric-contract-api-go/v2/contractapi"
 
 	"github.com/0xJonaseb11/hyperIdentity/internal/chaincode/keys"
+	"github.com/0xJonaseb11/hyperIdentity/internal/chaincode/endorsement"
 )
 
 type Contract struct {
@@ -69,6 +70,12 @@ func (c *Contract) IssueIdentity(ctx contractapi.TransactionContextInterface, id
 		return fmt.Errorf("failed to emit event: %w", err)
 	}
 
+	if endorsement.RequiresCrossBorder(input.Nationality, input.IssuingCountry) {
+		if err := endorsement.ApplyCrossBorder(ctx, identity.ID); err != nil {
+			return err
+		}
+	}
+
 	return nil
 }
 
@@ -104,6 +111,18 @@ func (c *Contract) GetIdentityPII(ctx contractapi.TransactionContextInterface, i
 	}
 
 	return &pii, nil
+}
+
+func (c *Contract) GetIdentityEndorsementPolicy(ctx contractapi.TransactionContextInterface, id string) ([]string, error) {
+	if id == "" {
+		return nil, fmt.Errorf("identity id is required")
+	}
+
+	if _, err := c.GetIdentity(ctx, id); err != nil {
+		return nil, err
+	}
+
+	return endorsement.ListOrgs(ctx, id)
 }
 
 func (c *Contract) SuspendIdentity(ctx contractapi.TransactionContextInterface, id string) error {
