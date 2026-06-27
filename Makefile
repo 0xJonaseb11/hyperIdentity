@@ -125,7 +125,8 @@ prod-up: check-docker
 	./scripts/prod-up.sh
 
 prod-down: check-docker
-	./scripts/compose.sh -f $(COMPOSE_PROD) --profile api down
+	@chmod +x scripts/prod-down.sh
+	./scripts/prod-down.sh
 
 prod-smoke: check-docker
 	@chmod +x scripts/prod-smoke.sh scripts/prod-up.sh scripts/compose.sh

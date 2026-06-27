@@ -1,7 +1,11 @@
 services:
   api:
     network_mode: host
+    ports: !reset []
+    extra_hosts: !reset []
+    networks: !reset []
     environment:
       CONFIG_PATH: /config/config.production-ci.yaml
     volumes:
       - ../../configs/config.production-ci.yaml:/config/config.production-ci.yaml:ro
+      - ../fabric/crypto:/fabric-crypto:ro
