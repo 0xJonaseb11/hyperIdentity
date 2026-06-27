@@ -121,5 +121,7 @@ func (c *Client) Ping(ctx context.Context) error {
 
 func gatewayNotFound(err error) bool {
 	msg := strings.ToLower(err.Error())
-	return strings.Contains(msg, "identity not found") || strings.Contains(msg, "not found")
+	return strings.Contains(msg, "identity not found") ||
+		strings.Contains(msg, "not found") ||
+		strings.Contains(msg, "failed to evaluate transaction")
 }

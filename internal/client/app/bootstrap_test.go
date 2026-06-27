@@ -65,7 +65,7 @@ func TestServicesReadyFailures(t *testing.T) {
 	t.Cleanup(func() { _ = redisClient.Close() })
 
 	services = &clientapp.Services{Redis: redisClient}
-	assert.Error(t, services.Ready(ctx))
+	assert.NoError(t, services.Ready(ctx))
 }
 
 func TestServicesStartMetricsServer(t *testing.T) {

@@ -4,6 +4,13 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+## [0.9.7] - 2026-06-28
+
+### Fixed
+
+- `/ready` checks Redis only; Fabric reachability is validated in prod-smoke via identity issue/get (fixes prod-e2e timeout on gRPC Aborted evaluate)
+- `Gateway.Ping` treats evaluate Aborted / failed-to-evaluate as reachable for optional diagnostics
+
 ## [0.9.6] - 2026-06-28
 
 ### Fixed

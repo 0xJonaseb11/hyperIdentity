@@ -31,6 +31,26 @@ func TestClientPingNotFoundMeansReady(t *testing.T) {
 	require.NoError(t, client.Ping(context.Background()))
 }
 
+func TestClientPingEvaluateAbortedMeansReachable(t *testing.T) {
+	mock := &gateway.MockContract{
+		EvaluateFn: func(_ context.Context, name string, _ ...string) ([]byte, error) {
+			if name == "GetIdentity" {
+				return nil, errors.New("evaluate GetIdentity: rpc error: code = Aborted desc = failed to evaluate transaction, see attached details for more info")
+			}
+			return nil, errors.New("unexpected")
+		},
+	}
+
+	client, err := gateway.NewClient(nil, gateway.Config{
+		MSPID:        "Org1MSP",
+		ChannelName:  "hyperidentity-channel",
+		ContractName: "hyperidentity",
+	}, gateway.WithContract(mock))
+	require.NoError(t, err)
+
+	require.NoError(t, client.Ping(context.Background()))
+}
+
 func TestClientPingFailure(t *testing.T) {
 	mock := &gateway.MockContract{
 		EvaluateFn: func(context.Context, string, ...string) ([]byte, error) {
