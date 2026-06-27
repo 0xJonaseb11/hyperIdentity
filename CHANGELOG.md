@@ -8,7 +8,7 @@ All notable changes to this project are documented in this file.
 
 ### Changed
 
-- README rewritten for integrators and operators: use cases, quick start, API overview, deployment, and troubleshooting; removed internal phase tracker
+- README rewritten as a full setup and operations guide with table of contents; plain tone, no internal phase tracker
 
 ## [0.9.5] - 2026-06-28
 
