@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 env:
-  FABRIC_SAMPLES_REF: v2.5.12
+  FABRIC_SAMPLES_REF: main
 
 jobs:
   fabric-integration:

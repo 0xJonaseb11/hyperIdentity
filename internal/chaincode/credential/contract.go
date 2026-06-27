@@ -7,8 +7,8 @@ import (
 
 	"github.com/hyperledger/fabric-contract-api-go/v2/contractapi"
 
-	"github.com/0xJonaseb11/hyperIdentity/internal/chaincode/keys"
 	"github.com/0xJonaseb11/hyperIdentity/internal/chaincode/endorsement"
+	"github.com/0xJonaseb11/hyperIdentity/internal/chaincode/keys"
 	"github.com/0xJonaseb11/hyperIdentity/internal/pkg/crypto"
 )
 

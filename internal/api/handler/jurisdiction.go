@@ -15,7 +15,7 @@ func NewJurisdictionHandler(svc *service.JurisdictionService) *JurisdictionHandl
 	return &JurisdictionHandler{service: svc}
 }
 
-func (h *JurisdictionHandler) List(w http.ResponseWriter, r *http.Request) {
+func (h *JurisdictionHandler) List(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, http.StatusOK, dto.APIResponse{Data: h.service.SupportedCountries()})
 }
 

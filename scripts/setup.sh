@@ -5,7 +5,7 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SAMPLES_DIR="${ROOT_DIR}/fabric-samples"
 NETWORK_DIR="${SAMPLES_DIR}/test-network"
 CHANNEL_NAME="${FABRIC_CHANNEL_NAME:-hyperidentity-channel}"
-FABRIC_SAMPLES_REF="${FABRIC_SAMPLES_REF:-v2.5.12}"
+FABRIC_SAMPLES_REF="${FABRIC_SAMPLES_REF:-main}"
 PEER_BIN="${SAMPLES_DIR}/bin/peer"
 
 echo "HyperIdentity Fabric setup"

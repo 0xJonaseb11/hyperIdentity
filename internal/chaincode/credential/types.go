@@ -7,14 +7,14 @@ import (
 )
 
 type Credential struct {
-	ID           string `json:"id" validate:"required"`
-	HolderDID    string `json:"holderDid" validate:"required"`
-	IssuerDID    string `json:"issuerDid" validate:"required"`
-	Type         string `json:"type" validate:"required"`
-	Status       string `json:"status" validate:"required,oneof=ACTIVE REVOKED EXPIRED"`
-	IssuedAt     int64  `json:"issuedAt" validate:"required,min=0"`
-	ExpiresAt    int64  `json:"expiresAt"`
-	DocumentHash string `json:"documentHash"`
+	ID            string `json:"id" validate:"required"`
+	HolderDID     string `json:"holderDid" validate:"required"`
+	IssuerDID     string `json:"issuerDid" validate:"required"`
+	Type          string `json:"type" validate:"required"`
+	Status        string `json:"status" validate:"required,oneof=ACTIVE REVOKED EXPIRED"`
+	IssuedAt      int64  `json:"issuedAt" validate:"required,min=0"`
+	ExpiresAt     int64  `json:"expiresAt"`
+	DocumentHash  string `json:"documentHash"`
 	HolderCountry string `json:"holderCountry"`
 	IssuerCountry string `json:"issuerCountry"`
 }
