@@ -7,15 +7,24 @@ CHANNEL_NAME="${FABRIC_CHANNEL_NAME:-hyperidentity-channel}"
 CC_NAME="${FABRIC_CONTRACT_NAME:-hyperidentity}"
 CC_VERSION="${FABRIC_CC_VERSION:-1.0}"
 CC_SEQUENCE="${FABRIC_CC_SEQUENCE:-1}"
-CC_SRC="${ROOT_DIR}"
+CC_SRC="${ROOT_DIR}/.chaincode-build"
 COLLECTIONS_CFG="${ROOT_DIR}/configs/fabric/collections/identity-pii.json"
 SIGNATURE_POLICY="${FABRIC_SIGNATURE_POLICY:-}"
 PEER_BIN="${ROOT_DIR}/fabric-samples/bin/peer"
+
+"${ROOT_DIR}/scripts/package-chaincode.sh"
+
+if [ ! -f "${CC_SRC}/main.go" ]; then
+  echo "error: packaged chaincode missing main.go at ${CC_SRC}"
+  exit 1
+fi
 
 if [ ! -f "${NETWORK_DIR}/network.sh" ]; then
   echo "Run scripts/setup.sh first to bootstrap fabric test-network"
   exit 1
 fi
+
+chmod +x "${ROOT_DIR}/scripts/package-chaincode.sh"
 
 if [ ! -x "${PEER_BIN}" ]; then
   echo "error: Fabric peer binary not found at ${PEER_BIN}"

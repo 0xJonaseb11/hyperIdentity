@@ -6,6 +6,7 @@ ensure_docker_path() {
   fi
 
   local candidates=(
+    "/usr/bin/docker"
     "/usr/local/bin/docker"
     "/opt/homebrew/bin/docker"
     "/Applications/Docker.app/Contents/Resources/bin/docker"

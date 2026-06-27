@@ -5,7 +5,7 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SAMPLES_DIR="${ROOT_DIR}/fabric-samples"
 NETWORK_DIR="${SAMPLES_DIR}/test-network"
 CHANNEL_NAME="${FABRIC_CHANNEL_NAME:-hyperidentity-channel}"
-CC_NAME="${FABRIC_CONTRACT_NAME:-hyperidentity}"
+FABRIC_SAMPLES_REF="${FABRIC_SAMPLES_REF:-v2.5.12}"
 PEER_BIN="${SAMPLES_DIR}/bin/peer"
 
 echo "HyperIdentity Fabric setup"
@@ -19,8 +19,8 @@ if ! ensure_docker_path; then
 fi
 
 if [ ! -d "${NETWORK_DIR}" ]; then
-  echo "Cloning fabric-samples..."
-  git clone --depth 1 https://github.com/hyperledger/fabric-samples.git "${SAMPLES_DIR}"
+  echo "Cloning fabric-samples (${FABRIC_SAMPLES_REF})..."
+  git clone --depth 1 --branch "${FABRIC_SAMPLES_REF}" https://github.com/hyperledger/fabric-samples.git "${SAMPLES_DIR}"
 fi
 
 if [ ! -f "${NETWORK_DIR}/network.sh" ]; then
@@ -41,7 +41,21 @@ if [ ! -x "${PEER_BIN}" ]; then
 fi
 
 pushd "${NETWORK_DIR}" >/dev/null
-./network.sh up createChannel -c "${CHANNEL_NAME}" -ca
+attempt=1
+max_attempts=3
+while [ "${attempt}" -le "${max_attempts}" ]; do
+  if ./network.sh up createChannel -c "${CHANNEL_NAME}" -ca; then
+    break
+  fi
+  if [ "${attempt}" -eq "${max_attempts}" ]; then
+    echo "error: network.sh up failed after ${max_attempts} attempts"
+    exit 1
+  fi
+  echo "network.sh up failed (attempt ${attempt}); retrying in 15s..."
+  ./network.sh down >/dev/null 2>&1 || true
+  sleep 15
+  attempt=$((attempt + 1))
+done
 popd >/dev/null
 
 CRYPTO_DIR="${NETWORK_DIR}/organizations/peerOrganizations/org1.example.com/users/User1@org1.example.com/msp"
