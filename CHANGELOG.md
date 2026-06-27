@@ -4,6 +4,13 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-06-26
+
+### Added
+
+- Load test harness in `test/load/` with RPS and p99 latency gates (`make load-test-ci`)
+- CI load-test job with configurable `LOAD_MIN_RPS` and `LOAD_MAX_P99_MS`
+
 ## [0.8.5] - 2026-06-26
 
 ### Added

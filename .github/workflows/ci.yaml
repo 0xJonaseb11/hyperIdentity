@@ -39,6 +39,9 @@ jobs:
       - name: Benchmark smoke
         run: make bench-ci
 
+      - name: Load test gates
+        run: make load-test-ci
+
   lint:
     name: lint
     runs-on: ubuntu-latest
