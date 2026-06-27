@@ -19,4 +19,9 @@ if ! docker network inspect fabric_test >/dev/null 2>&1; then
   exit 1
 fi
 
+CRYPTO_DIR="${ROOT_DIR}/deployments/fabric/crypto"
+# shellcheck source=lib/crypto-perms.sh
+source "${ROOT_DIR}/scripts/lib/crypto-perms.sh"
+normalize_fabric_crypto_permissions "${CRYPTO_DIR}"
+
 exec "${ROOT_DIR}/scripts/compose.sh" -f "${COMPOSE}" --profile api up -d --build
