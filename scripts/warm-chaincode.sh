@@ -39,5 +39,13 @@ if echo "${output}" | grep -qi "not found\|does not exist"; then
   exit 0
 fi
 
+if echo "${output}" | grep -qi "container exited with 1\|could not launch chaincode"; then
+  echo "Chaincode container logs (last 50 lines per dev peer chaincode container):"
+  docker ps -a --format '{{.Names}}' | grep -E 'dev-peer.*hyperidentity' | while read -r name; do
+    echo "--- ${name} ---"
+    docker logs "${name}" 2>&1 | tail -50 || true
+  done
+fi
+
 echo "error: chaincode warm failed: ${output}"
 exit 1

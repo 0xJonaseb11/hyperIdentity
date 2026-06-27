@@ -15,7 +15,9 @@ type Contract struct {
 }
 
 func NewContract() *Contract {
-	return &Contract{}
+	c := &Contract{}
+	c.Name = "migration"
+	return c
 }
 
 func (c *Contract) RegisterMigration(ctx contractapi.TransactionContextInterface, migrationJSON string) error {

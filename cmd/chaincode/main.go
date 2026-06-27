@@ -12,8 +12,9 @@ import (
 )
 
 func main() {
+	identityContract := identity.NewContract()
 	chaincode, err := contractapi.NewChaincode(
-		identity.NewContract(),
+		identityContract,
 		credential.NewContract(),
 		migration.NewContract(),
 	)
@@ -21,6 +22,7 @@ func main() {
 		fmt.Fprintf(os.Stderr, "failed to create chaincode: %v\n", err)
 		os.Exit(1)
 	}
+	chaincode.DefaultContract = identityContract.GetName()
 
 	if err := chaincode.Start(); err != nil {
 		fmt.Fprintf(os.Stderr, "failed to start chaincode: %v\n", err)
