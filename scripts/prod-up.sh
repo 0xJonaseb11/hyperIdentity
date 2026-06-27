@@ -2,7 +2,6 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-COMPOSE="${ROOT_DIR}/deployments/docker/docker-compose.prod.yaml"
 CRYPTO="${ROOT_DIR}/deployments/fabric/crypto/org1/msp/signcerts/cert.pem"
 
 # shellcheck source=lib/docker-path.sh
@@ -24,9 +23,7 @@ CRYPTO_DIR="${ROOT_DIR}/deployments/fabric/crypto"
 source "${ROOT_DIR}/scripts/lib/crypto-perms.sh"
 normalize_fabric_crypto_permissions "${CRYPTO_DIR}"
 
-COMPOSE_ARGS=(-f "${COMPOSE}")
-if [ "${PROD_SMOKE_HOST_NETWORK:-}" = "1" ]; then
-  COMPOSE_ARGS+=(-f "${ROOT_DIR}/deployments/docker/docker-compose.prod.ci.yaml")
-fi
+# shellcheck source=lib/prod-compose.sh
+source "${ROOT_DIR}/scripts/lib/prod-compose.sh"
 
-exec "${ROOT_DIR}/scripts/compose.sh" "${COMPOSE_ARGS[@]}" --profile api up -d --build
+exec "${ROOT_DIR}/scripts/compose.sh" "${PROD_COMPOSE[@]}" --profile api up -d --build

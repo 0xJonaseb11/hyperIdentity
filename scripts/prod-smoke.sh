@@ -6,7 +6,13 @@ API_URL="${PROD_SMOKE_URL:-http://localhost:8080}"
 API_KEY="${PROD_SMOKE_API_KEY:-change-me-in-production}"
 ATTEMPTS="${PROD_SMOKE_ATTEMPTS:-36}"
 SLEEP_SECS="${PROD_SMOKE_SLEEP:-5}"
-COMPOSE="${ROOT_DIR}/deployments/docker/docker-compose.prod.yaml"
+
+# shellcheck source=lib/prod-compose.sh
+source "${ROOT_DIR}/scripts/lib/prod-compose.sh"
+
+api_logs() {
+  "${ROOT_DIR}/scripts/compose.sh" "${PROD_COMPOSE[@]}" --profile api logs api || true
+}
 
 "${ROOT_DIR}/scripts/prod-up.sh"
 
@@ -18,7 +24,7 @@ for i in $(seq 1 "${ATTEMPTS}"); do
   fi
   if [ "${i}" -eq "${ATTEMPTS}" ]; then
     echo "error: API health check timed out"
-    "${ROOT_DIR}/scripts/compose.sh" -f "${COMPOSE}" --profile api logs api || true
+    api_logs
     exit 1
   fi
   sleep "${SLEEP_SECS}"
@@ -60,7 +66,7 @@ EOF
   issue_body="${issue_body%$'\n'*}"
   if [ "${http_code}" -lt 200 ] || [ "${http_code}" -ge 300 ]; then
     echo "error: POST /api/v1/identities failed (HTTP ${http_code}): ${issue_body}"
-    "${ROOT_DIR}/scripts/compose.sh" -f "${COMPOSE}" --profile api logs api || true
+    api_logs
     return 1
   fi
   echo "${issue_body}" | grep -q "\"id\":\"${did}\"" || {
@@ -93,7 +99,7 @@ wait_for_ready() {
     fi
     if [ "${i}" -eq "${ATTEMPTS}" ]; then
       echo "error: /ready timed out; last response: ${body}"
-      "${ROOT_DIR}/scripts/compose.sh" -f "${COMPOSE}" --profile api logs api || true
+      api_logs
       return 1
     fi
     sleep "${SLEEP_SECS}"
