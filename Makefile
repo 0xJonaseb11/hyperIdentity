@@ -108,7 +108,7 @@ wait-fabric:
 	./scripts/wait-for-fabric.sh
 
 prod-setup: check-docker
-	@chmod +x scripts/prod-network.sh scripts/export-fabric-crypto.sh
+	@chmod +x scripts/*.sh scripts/lib/*.sh
 	./scripts/prod-network.sh
 
 prod-export-crypto:

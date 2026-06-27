@@ -40,13 +40,17 @@ jobs:
           key: fabric-samples-${{ env.FABRIC_SAMPLES_REF }}-${{ hashFiles('scripts/setup.sh', 'scripts/prod-network.sh') }}
 
       - name: Bootstrap production Fabric network
-        run: make prod-setup
+        run: |
+          chmod +x scripts/*.sh scripts/lib/*.sh
+          make prod-setup
         env:
           FABRIC_SAMPLES_REF: ${{ env.FABRIC_SAMPLES_REF }}
           FABRIC_CC_SEQUENCE: "1"
 
       - name: Production stack smoke
-        run: make prod-smoke
+        run: |
+          chmod +x scripts/*.sh scripts/lib/*.sh
+          make prod-smoke
 
       - name: Tear down production stack
         if: always()
