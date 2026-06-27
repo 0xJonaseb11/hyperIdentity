@@ -21,6 +21,11 @@ type VerifyIdentityRequest struct {
 	IdentityID string `json:"identityId" validate:"required"`
 }
 
+type ValidateJurisdictionsRequest struct {
+	IdentityID   string   `json:"identityId" validate:"required"`
+	CountryCodes []string `json:"countryCodes" validate:"required,min=1"`
+}
+
 type RegisterMigrationRequest struct {
 	ID            string `json:"id" validate:"required"`
 	IdentityDID   string `json:"identityDid" validate:"required"`

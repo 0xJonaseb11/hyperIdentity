@@ -36,6 +36,10 @@ func NewRouter(services *clientapp.Services) *Router {
 	verificationHandler := handler.NewVerificationHandler(services.Verification)
 	mux.HandleFunc("POST /api/v1/verifications", verificationHandler.Verify)
 
+	jurisdictionHandler := handler.NewJurisdictionHandler(services.Jurisdiction)
+	mux.HandleFunc("GET /api/v1/jurisdictions", jurisdictionHandler.List)
+	mux.HandleFunc("POST /api/v1/jurisdictions/validate", jurisdictionHandler.Validate)
+
 	if services.Document != nil {
 		documentHandler := handler.NewDocumentHandler(services.Document)
 		mux.HandleFunc("POST /api/v1/documents", documentHandler.Store)
