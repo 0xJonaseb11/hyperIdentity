@@ -3,6 +3,7 @@
 package fabric_integration_test
 
 import (
+	"context"
 	"os"
 	"testing"
 	"time"
