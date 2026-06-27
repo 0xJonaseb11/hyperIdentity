@@ -22,3 +22,13 @@ fabric:
   gateway_peer: peer0.org1.example.com
   channel_name: hyperidentity-channel
   contract_name: hyperidentity
+
+fabric_org2:
+  msp_id: Org2MSP
+  cert_path: /fabric-crypto/org2/msp/signcerts/cert.pem
+  key_path: /fabric-crypto/org2/msp/keystore
+  tls_cert_path: /fabric-crypto/org2/tls/ca.crt
+  peer_endpoint: localhost:9051
+  gateway_peer: peer0.org2.example.com
+  channel_name: hyperidentity-channel
+  contract_name: hyperidentity
