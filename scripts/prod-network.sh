@@ -7,12 +7,12 @@ chmod +x "${ROOT_DIR}/scripts/"*.sh "${ROOT_DIR}/scripts/lib/"*.sh 2>/dev/null |
 
 echo "HyperIdentity production network bootstrap"
 echo "  1. Fabric test-network (Org1 + Org2, persistent until teardown)"
-echo "  2. Cross-border chaincode deploy"
+echo "  2. Domestic chaincode deploy (Org1 endorsement for containerized API)"
 echo "  3. Export MSP material for API/K8s mounts"
 
 "${ROOT_DIR}/scripts/setup.sh"
 "${ROOT_DIR}/scripts/wait-for-fabric.sh"
-"${ROOT_DIR}/scripts/deploy-cross-border.sh"
+"${ROOT_DIR}/scripts/deploy-domestic.sh"
 "${ROOT_DIR}/scripts/export-fabric-crypto.sh"
 
 echo ""

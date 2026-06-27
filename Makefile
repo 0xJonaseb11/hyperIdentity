@@ -1,5 +1,5 @@
 .PHONY: help build build-hsm-api test test-unit integration-test bench bench-ci load-test-ci lint fmt clean check-docker check-fabric-bin check-org2 \
-	setup teardown deploy deploy-cross-border wait-fabric \
+	setup teardown deploy deploy-cross-border deploy-domestic wait-fabric \
 	prod-setup prod-up prod-down prod-export-crypto prod-smoke setup-softhsm \
 	docker-up docker-up-api docker-down docker-dev docker-build docker-prod-build-hsm \
 	k8s-apply k8s-apply-prod
@@ -28,6 +28,7 @@ help:
 	@echo "  teardown          Tear down Fabric test-network"
 	@echo "  deploy            Deploy chaincode with PDC config"
 	@echo "  deploy-cross-border  Deploy with Org1+Org2 endorsement policy"
+	@echo "  deploy-domestic      Deploy with Org1-only endorsement policy"
 	@echo "  wait-fabric       Wait until peer endpoint is reachable"
 	@echo "  prod-setup        Bootstrap Fabric + deploy + export crypto"
 	@echo "  prod-up           Start production Redis + API on fabric_test network"
@@ -103,6 +104,10 @@ deploy: check-fabric-bin
 deploy-cross-border: check-fabric-bin check-org2
 	@chmod +x scripts/deploy-cross-border.sh
 	./scripts/deploy-cross-border.sh
+
+deploy-domestic: check-fabric-bin
+	@chmod +x scripts/deploy-domestic.sh
+	./scripts/deploy-domestic.sh
 
 wait-fabric:
 	./scripts/wait-for-fabric.sh

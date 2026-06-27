@@ -4,6 +4,10 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- prod-setup uses domestic chaincode policy (`OR('Org1MSP.member')`) so containerized API can endorse from a single org; cross-border dual-org endorsement from Docker is not reliably reachable on test-network
+
 ## [0.9.7] - 2026-06-28
 
 ### Fixed
