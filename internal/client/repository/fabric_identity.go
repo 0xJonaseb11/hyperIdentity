@@ -10,11 +10,12 @@ import (
 )
 
 type FabricIdentityRepository struct {
-	contract gateway.Contract
+	contract   gateway.Contract
+	submitOrgs []string
 }
 
-func NewFabricIdentityRepository(contract gateway.Contract) *FabricIdentityRepository {
-	return &FabricIdentityRepository{contract: contract}
+func NewFabricIdentityRepository(contract gateway.Contract, submitOrgs ...string) *FabricIdentityRepository {
+	return &FabricIdentityRepository{contract: contract, submitOrgs: submitOrgs}
 }
 
 func (r *FabricIdentityRepository) Get(ctx context.Context, id string) (*identity.Identity, error) {
@@ -59,8 +60,7 @@ func (r *FabricIdentityRepository) Issue(ctx context.Context, input *identity.Is
 		return nil, fmt.Errorf("failed to marshal issue input: %w", err)
 	}
 
-	_, err = r.contract.SubmitTransaction(ctx, "IssueIdentity", string(payload))
-	if err != nil {
+	if _, err = r.submitWrite(ctx, "IssueIdentity", string(payload)); err != nil {
 		return nil, fmt.Errorf("failed to submit IssueIdentity: %w", err)
 	}
 
@@ -96,6 +96,19 @@ func (r *FabricIdentityRepository) submitWithEndorsement(ctx context.Context, id
 		return nil, fmt.Errorf("failed to resolve endorsement policy for %s: %w", id, err)
 	}
 
+	if len(orgs) == 0 {
+		orgs = r.submitOrgs
+	}
+
+	if len(orgs) > 0 {
+		return r.contract.SubmitTransactionWithOrgs(ctx, orgs, txName, args...)
+	}
+
+	return r.contract.SubmitTransaction(ctx, txName, args...)
+}
+
+func (r *FabricIdentityRepository) submitWrite(ctx context.Context, txName string, args ...string) ([]byte, error) {
+	orgs := r.submitOrgs
 	if len(orgs) > 0 {
 		return r.contract.SubmitTransactionWithOrgs(ctx, orgs, txName, args...)
 	}

@@ -9,7 +9,9 @@ All notable changes to this project are documented in this file.
 ### Fixed
 
 - `/ready` checks Redis only; Fabric reachability is validated in prod-smoke via identity issue/get (fixes prod-e2e timeout on gRPC Aborted evaluate)
+- Identity issue uses Org1+Org2 endorsing orgs when `fabric_org2` is configured (fixes prod-e2e POST /identities with cross-border chaincode policy)
 - `Gateway.Ping` treats evaluate Aborted / failed-to-evaluate as reachable for optional diagnostics
+- prod-smoke prints HTTP status and API error body on identity issue failure
 
 ## [0.9.6] - 2026-06-28
 

@@ -45,20 +45,24 @@ check_docs() {
 }
 
 check_fabric_identity() {
-  local did payload issue_body get_body attempt
+  local did payload issue_body get_body attempt http_code
   did="did:hyperidentity:$(openssl rand -hex 32)"
   payload="$(cat <<EOF
 {"id":"${did}","givenNames":["ProdSmoke"],"familyName":"Test","birthDate":631152000,"nationality":"US","issuingCountry":"US"}
 EOF
 )"
-  issue_body="$(curl -sf -X POST \
+  issue_body="$(curl -s -w "\n%{http_code}" -X POST \
     -H "Content-Type: application/json" \
     -H "X-API-Key: ${API_KEY}" \
     -d "${payload}" \
-    "${API_URL}/api/v1/identities")" || {
-    echo "error: POST /api/v1/identities failed"
+    "${API_URL}/api/v1/identities")"
+  http_code="${issue_body##*$'\n'}"
+  issue_body="${issue_body%$'\n'*}"
+  if [ "${http_code}" -lt 200 ] || [ "${http_code}" -ge 300 ]; then
+    echo "error: POST /api/v1/identities failed (HTTP ${http_code}): ${issue_body}"
+    "${ROOT_DIR}/scripts/compose.sh" -f "${COMPOSE}" --profile api logs api || true
     return 1
-  }
+  fi
   echo "${issue_body}" | grep -q "\"id\":\"${did}\"" || {
     echo "error: issue identity unexpected response: ${issue_body}"
     return 1
