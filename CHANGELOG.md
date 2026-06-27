@@ -6,6 +6,7 @@ All notable changes to this project are documented in this file.
 
 ### Fixed
 
+- production-ci config includes `fabric_org2` so identity submits request Org1+Org2 endorsements for cross-border chaincode policy
 - chaincode contracts register distinct names (`identity`, `credential`, `migration`) so fabric-contract-api-go v2 no longer exits on startup with duplicate `Contract` namespace
 - prod-setup uses cross-border chaincode deploy (same as fabric-integration) plus a peer warm-up query before prod-smoke; domestic-only deploy broke chaincode launch on CI
 - prod-e2e runs API with `network_mode: host` and `config.production-ci.yaml` (`localhost:7051`) matching the fabric-integration connectivity model

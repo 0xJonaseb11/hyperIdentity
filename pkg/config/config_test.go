@@ -76,6 +76,20 @@ fabric:
 	assert.Equal(t, "localhost:9051", cfg.FabricOrg2.PeerEndpoint)
 }
 
+func TestLoadProductionCIConfig(t *testing.T) {
+	wd, err := os.Getwd()
+	require.NoError(t, err)
+	path, err := filepath.Abs(filepath.Join(wd, "..", "..", "configs", "config.production-ci.yaml"))
+	require.NoError(t, err)
+
+	cfg, err := config.Load(path)
+	require.NoError(t, err)
+	require.NotNil(t, cfg.FabricOrg2)
+	assert.Equal(t, "Org2MSP", cfg.FabricOrg2.MSPID)
+	assert.Equal(t, "localhost:9051", cfg.FabricOrg2.PeerEndpoint)
+	assert.Equal(t, "/fabric-crypto/org2/msp/signcerts/cert.pem", cfg.FabricOrg2.CertPath)
+}
+
 func TestLoadFabricHSMFromEnv(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "config.yaml")

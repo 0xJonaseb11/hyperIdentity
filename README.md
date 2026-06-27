@@ -194,7 +194,7 @@ make teardown
 What each step does:
 
 - `prod-setup`: starts Fabric, deploys cross-border chaincode (same as integration CI), warms chaincode via peer query, exports MSP files to `deployments/fabric/crypto/` (gitignored)
-- `prod-up`: starts Redis and API; CI sets `PROD_SMOKE_HOST_NETWORK=1` so the API uses host networking and `localhost:7051` for Fabric (same path as fabric-integration)
+- `prod-up`: starts Redis and API; CI sets `PROD_SMOKE_HOST_NETWORK=1` so the API uses host networking, `config.production-ci.yaml`, and `localhost:7051`/`9051` for Fabric
 - `prod-smoke`: checks health, ready (Redis), jurisdictions, swagger, then issues and reads an identity on the ledger
 - `prod-down`: stops Redis and API; Fabric keeps running until `make teardown`
 
