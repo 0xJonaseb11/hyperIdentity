@@ -23,6 +23,10 @@ rsync -a "${ORG1_TLS}/" "${DEST}/org1/tls/"
 rsync -a "${ORG2_USER}/" "${DEST}/org2/msp/"
 rsync -a "${ORG2_TLS}/" "${DEST}/org2/tls/"
 
+# shellcheck source=lib/crypto-perms.sh
+source "${ROOT_DIR}/scripts/lib/crypto-perms.sh"
+normalize_fabric_crypto_permissions "${DEST}"
+
 echo "Exported Fabric MSP material to ${DEST}"
 echo "  Org1 cert: ${DEST}/org1/msp/signcerts/cert.pem"
 echo "  Org2 cert: ${DEST}/org2/msp/signcerts/cert.pem"
