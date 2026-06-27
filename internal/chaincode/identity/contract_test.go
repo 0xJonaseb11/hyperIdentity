@@ -104,6 +104,30 @@ func TestIdentityContract_EraseIdentity(t *testing.T) {
 	assert.Equal(t, testDID, string(erased))
 }
 
+func TestIdentityContract_CrossBorderEndorsement(t *testing.T) {
+	stub := chaincodetest.NewMockStub("identity")
+	ctx := stub.NewContext()
+	contract := identity.NewContract()
+
+	payload, err := json.Marshal(map[string]any{
+		"id": testDID,
+		"legalName": map[string]any{
+			"givenNames": []string{"Jane"},
+			"familyName": "Doe",
+		},
+		"birthDate":      int64(631152000),
+		"nationality":    "US",
+		"issuingCountry": "GB",
+		"status":         "ACTIVE",
+	})
+	require.NoError(t, err)
+	require.NoError(t, contract.IssueIdentity(ctx, string(payload)))
+
+	orgs, err := contract.GetIdentityEndorsementPolicy(ctx, testDID)
+	require.NoError(t, err)
+	assert.ElementsMatch(t, []string{"Org1MSP", "Org2MSP"}, orgs)
+}
+
 func TestIdentity_Validate(t *testing.T) {
 	tests := []struct {
 		name    string

@@ -5,6 +5,7 @@ import (
 
 	"github.com/0xJonaseb11/hyperIdentity/internal/api/handler"
 	"github.com/0xJonaseb11/hyperIdentity/internal/api/middleware"
+	"github.com/0xJonaseb11/hyperIdentity/internal/api/openapi"
 	clientapp "github.com/0xJonaseb11/hyperIdentity/internal/client/app"
 	"github.com/0xJonaseb11/hyperIdentity/internal/pkg/metrics"
 	"github.com/0xJonaseb11/hyperIdentity/pkg/config"
@@ -23,6 +24,10 @@ func NewRouter(services *clientapp.Services) *Router {
 	mux.HandleFunc("GET /health", health.Health)
 	mux.HandleFunc("GET /ready", health.Ready)
 
+	docs := openapi.NewHandler()
+	mux.HandleFunc("GET /api/openapi.yaml", docs.Spec)
+	mux.HandleFunc("GET /api/docs", docs.UI)
+
 	identityHandler := handler.NewIdentityHandler(services.Identity)
 	mux.HandleFunc("GET /api/v1/identities/{id}", identityHandler.Get)
 	mux.HandleFunc("POST /api/v1/identities", identityHandler.Issue)
@@ -35,6 +40,10 @@ func NewRouter(services *clientapp.Services) *Router {
 
 	verificationHandler := handler.NewVerificationHandler(services.Verification)
 	mux.HandleFunc("POST /api/v1/verifications", verificationHandler.Verify)
+
+	jurisdictionHandler := handler.NewJurisdictionHandler(services.Jurisdiction)
+	mux.HandleFunc("GET /api/v1/jurisdictions", jurisdictionHandler.List)
+	mux.HandleFunc("POST /api/v1/jurisdictions/validate", jurisdictionHandler.Validate)
 
 	if services.Document != nil {
 		documentHandler := handler.NewDocumentHandler(services.Document)

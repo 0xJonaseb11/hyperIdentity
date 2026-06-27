@@ -23,6 +23,7 @@ type Services struct {
 	Credential   *service.CredentialService
 	Verification *service.VerificationService
 	Document     *service.DocumentService
+	Jurisdiction *service.JurisdictionService
 	Gateway      *gateway.Client
 	GatewayOrg2  *gateway.Client
 	Redis        *redis.Client
@@ -105,6 +106,7 @@ func Bootstrap(ctx context.Context, opts Options) (*Services, error) {
 	}
 
 	identitySvc := service.NewIdentityService(cachedIdentity)
+	jurisdictionSvc := service.NewJurisdictionService(service.DefaultJurisdictionRegistry(), identitySvc)
 	credentialSvc := service.NewCredentialService(fabricCredential, docStore)
 	migrationSvc := service.NewMigrationService(fabricMigration)
 	verificationSvc := service.NewVerificationService(
@@ -140,6 +142,7 @@ func Bootstrap(ctx context.Context, opts Options) (*Services, error) {
 	return &Services{
 		Migration:    migrationSvc,
 		Identity:     identitySvc,
+		Jurisdiction: jurisdictionSvc,
 		Credential:   credentialSvc,
 		Verification: verificationSvc,
 		Document:     documentSvc,

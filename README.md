@@ -84,6 +84,7 @@ Cross-border digital identity and credential verification platform built on Hype
 - Sanctions oracle: `POST {sanctions_api_url}/v1/check` with 24h Redis cache (`sanctions_enabled`)
 - Prometheus: `GET http://localhost:9090/metrics` when `metrics_enabled: true`
 - OpenAPI 3.0 spec: `configs/api/openapi.yaml`
+- Swagger UI: `GET /api/docs` (loads embedded spec from `/api/openapi.yaml`)
 
 ### Infrastructure and tooling
 

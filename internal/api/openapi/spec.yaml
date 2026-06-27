@@ -1,0 +1,280 @@
+openapi: 3.0.3
+info:
+  title: HyperIdentity API
+  version: 0.8.5
+servers:
+  - url: http://localhost:8080
+paths:
+  /health:
+    get:
+      summary: Liveness probe
+      responses:
+        "200":
+          description: OK
+  /ready:
+    get:
+      summary: Readiness probe
+      responses:
+        "200":
+          description: Ready
+  /api/v1/identities:
+    post:
+      summary: Issue identity
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IssueIdentityRequest"
+      responses:
+        "201":
+          description: Created
+  /api/v1/identities/{id}:
+    get:
+      summary: Get identity
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Identity found
+  /api/v1/identities/{id}/erase:
+    post:
+      summary: Erase identity (GDPR data minimization)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Identity erased
+  /api/v1/credentials:
+    post:
+      summary: Issue credential
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IssueCredentialRequest"
+      responses:
+        "201":
+          description: Created
+  /api/v1/credentials/{id}:
+    get:
+      summary: Get credential
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Credential found
+  /api/v1/credentials/disclosure-proof:
+    get:
+      summary: Merkle selective disclosure proof for batch credential
+      parameters:
+        - in: query
+          name: batchId
+          required: true
+          schema:
+            type: string
+        - in: query
+          name: leafIndex
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: Disclosure proof
+  /api/v1/verifications:
+    post:
+      summary: Verify identity
+      responses:
+        "200":
+          description: Verification result
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      identityId:
+                        type: string
+                      verified:
+                        type: boolean
+                      sanctionsClear:
+                        type: boolean
+                      checkedAt:
+                        type: integer
+                      countryCode:
+                        type: string
+  /api/v1/migrations:
+    get:
+      summary: List migrations by status
+      parameters:
+        - in: query
+          name: status
+          schema:
+            type: string
+            enum: [PENDING, APPLIED, FAILED]
+            default: PENDING
+      responses:
+        "200":
+          description: Migration list
+    post:
+      summary: Register cross-border migration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterMigrationRequest"
+      responses:
+        "201":
+          description: Migration registered
+  /api/v1/migrations/{id}:
+    get:
+      summary: Get migration
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Migration found
+  /api/v1/migrations/{id}/endorsement:
+    get:
+      summary: Get migration endorsement org requirements
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: MSP IDs required to endorse updates to this migration
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: string
+                    example: ["Org1MSP", "Org2MSP"]
+  /api/v1/migrations/{id}/apply:
+    post:
+      summary: Apply migration
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Migration applied
+  /api/v1/migrations/{id}/fail:
+    post:
+      summary: Mark migration as failed
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Migration failed
+  /api/v1/documents:
+    post:
+      summary: Store document on IPFS
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+      responses:
+        "201":
+          description: Document stored
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      documentHash:
+                        type: string
+                      ipfsCid:
+                        type: string
+                      size:
+                        type: integer
+components:
+  schemas:
+    IssueIdentityRequest:
+      type: object
+      required: [id, givenNames, familyName, birthDate, nationality]
+      properties:
+        id:
+          type: string
+        givenNames:
+          type: array
+          items:
+            type: string
+        familyName:
+          type: string
+        birthDate:
+          type: integer
+        nationality:
+          type: string
+    IssueCredentialRequest:
+      type: object
+      required: [id, holderDid, issuerDid, type]
+      properties:
+        id:
+          type: string
+        holderDid:
+          type: string
+        issuerDid:
+          type: string
+        type:
+          type: string
+        documentHash:
+          type: string
+        documentBase64:
+          type: string
+          description: Base64-encoded document stored on IPFS when ipfs_enabled
+    RegisterMigrationRequest:
+      type: object
+      required: [id, identityDid, sourceCountry, targetCountry, version]
+      properties:
+        id:
+          type: string
+        identityDid:
+          type: string
+        sourceCountry:
+          type: string
+        targetCountry:
+          type: string
+        version:
+          type: string
+        description:
+          type: string

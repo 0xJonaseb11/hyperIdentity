@@ -1,6 +1,10 @@
 package credential
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/0xJonaseb11/hyperIdentity/internal/pkg/validation"
+)
 
 type Credential struct {
 	ID           string `json:"id" validate:"required"`
@@ -11,6 +15,8 @@ type Credential struct {
 	IssuedAt     int64  `json:"issuedAt" validate:"required,min=0"`
 	ExpiresAt    int64  `json:"expiresAt"`
 	DocumentHash string `json:"documentHash"`
+	HolderCountry string `json:"holderCountry"`
+	IssuerCountry string `json:"issuerCountry"`
 }
 
 type CredentialBatch struct {
@@ -44,6 +50,13 @@ func (c *Credential) Validate() error {
 	case "ACTIVE", "REVOKED", "EXPIRED":
 	default:
 		return fmt.Errorf("invalid status: %s", c.Status)
+	}
+
+	if c.HolderCountry != "" && !validation.IsCountryCode(c.HolderCountry) {
+		return fmt.Errorf("invalid holder country: %s", c.HolderCountry)
+	}
+	if c.IssuerCountry != "" && !validation.IsCountryCode(c.IssuerCountry) {
+		return fmt.Errorf("invalid issuer country: %s", c.IssuerCountry)
 	}
 
 	return nil

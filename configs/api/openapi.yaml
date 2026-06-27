@@ -118,6 +118,32 @@ paths:
                         type: integer
                       countryCode:
                         type: string
+  /api/v1/jurisdictions:
+    get:
+      summary: List supported jurisdiction validators
+      responses:
+        "200":
+          description: Country codes with registered validators
+  /api/v1/jurisdictions/validate:
+    post:
+      summary: Validate identity across jurisdictions
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [identityId, countryCodes]
+              properties:
+                identityId:
+                  type: string
+                countryCodes:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        "200":
+          description: Per-jurisdiction validation results
   /api/v1/migrations:
     get:
       summary: List migrations by status

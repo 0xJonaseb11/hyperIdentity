@@ -40,11 +40,12 @@ func (h *IdentityHandler) Issue(w http.ResponseWriter, r *http.Request) {
 	}
 
 	input := &identity.IssueInput{
-		ID:          req.ID,
-		LegalName:   identity.LegalName{GivenNames: req.GivenNames, FamilyName: req.FamilyName},
-		BirthDate:   req.BirthDate,
-		Nationality: req.Nationality,
-		Status:      "ACTIVE",
+		ID:             req.ID,
+		LegalName:      identity.LegalName{GivenNames: req.GivenNames, FamilyName: req.FamilyName},
+		BirthDate:      req.BirthDate,
+		Nationality:    req.Nationality,
+		IssuingCountry: req.IssuingCountry,
+		Status:         "ACTIVE",
 	}
 
 	item, err := h.service.Issue(r.Context(), input)
