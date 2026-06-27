@@ -23,6 +23,7 @@ type Services struct {
 	Credential   *service.CredentialService
 	Verification *service.VerificationService
 	Document     *service.DocumentService
+	Jurisdiction *service.JurisdictionService
 	Gateway      *gateway.Client
 	GatewayOrg2  *gateway.Client
 	Redis        *redis.Client
@@ -77,7 +78,7 @@ func Bootstrap(ctx context.Context, opts Options) (*Services, error) {
 		ContractName: cfg.Fabric.ContractName,
 	})
 	if err != nil {
-		_ = gw.Close()
+		_ = fabric.CloseGateway(gw)
 		_ = redisClient.Close()
 		return nil, fmt.Errorf("failed to create gateway client: %w", err)
 	}
@@ -105,6 +106,7 @@ func Bootstrap(ctx context.Context, opts Options) (*Services, error) {
 	}
 
 	identitySvc := service.NewIdentityService(cachedIdentity)
+	jurisdictionSvc := service.NewJurisdictionService(service.DefaultJurisdictionRegistry(), identitySvc)
 	credentialSvc := service.NewCredentialService(fabricCredential, docStore)
 	migrationSvc := service.NewMigrationService(fabricMigration)
 	verificationSvc := service.NewVerificationService(
@@ -119,7 +121,7 @@ func Bootstrap(ctx context.Context, opts Options) (*Services, error) {
 		org2Fabric := fabric.GatewayConfigFrom(*cfg.FabricOrg2)
 		gw2, err := fabric.Connect(org2Fabric.ConnectConfig())
 		if err != nil {
-			_ = gw.Close()
+			_ = gatewayClient.Close()
 			_ = redisClient.Close()
 			return nil, fmt.Errorf("failed to connect org2 fabric gateway: %w", err)
 		}
@@ -130,8 +132,8 @@ func Bootstrap(ctx context.Context, opts Options) (*Services, error) {
 			ContractName: cfg.FabricOrg2.ContractName,
 		})
 		if err != nil {
-			_ = gw2.Close()
-			_ = gw.Close()
+			_ = fabric.CloseGateway(gw2)
+			_ = gatewayClient.Close()
 			_ = redisClient.Close()
 			return nil, fmt.Errorf("failed to create org2 gateway client: %w", err)
 		}
@@ -140,6 +142,7 @@ func Bootstrap(ctx context.Context, opts Options) (*Services, error) {
 	return &Services{
 		Migration:    migrationSvc,
 		Identity:     identitySvc,
+		Jurisdiction: jurisdictionSvc,
 		Credential:   credentialSvc,
 		Verification: verificationSvc,
 		Document:     documentSvc,

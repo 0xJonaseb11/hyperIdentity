@@ -54,6 +54,30 @@ func TestCredentialContract_IssueCredentialBatch(t *testing.T) {
 	assert.NotEmpty(t, proof.Path)
 }
 
+func TestCredentialContract_CrossBorderEndorsement(t *testing.T) {
+	stub := chaincodetest.NewMockStub("credential")
+	ctx := stub.NewContext()
+	contract := credential.NewContract()
+
+	cred := credential.Credential{
+		ID:            "cred-xborder",
+		HolderDID:     "did:hyperidentity:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+		IssuerDID:     "did:hyperidentity:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+		Type:          "visa",
+		Status:        "ACTIVE",
+		IssuedAt:      1,
+		HolderCountry: "US",
+		IssuerCountry: "GB",
+	}
+	payload, err := json.Marshal(cred)
+	require.NoError(t, err)
+	require.NoError(t, contract.IssueCredential(ctx, string(payload)))
+
+	orgs, err := contract.GetCredentialEndorsementPolicy(ctx, cred.ID)
+	require.NoError(t, err)
+	assert.ElementsMatch(t, []string{"Org1MSP", "Org2MSP"}, orgs)
+}
+
 func TestMerkleRoot(t *testing.T) {
 	root, err := credential.MerkleRoot([]string{"a", "b", "c"})
 	require.NoError(t, err)

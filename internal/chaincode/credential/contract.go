@@ -8,6 +8,7 @@ import (
 	"github.com/hyperledger/fabric-contract-api-go/v2/contractapi"
 
 	"github.com/0xJonaseb11/hyperIdentity/internal/chaincode/keys"
+	"github.com/0xJonaseb11/hyperIdentity/internal/chaincode/endorsement"
 	"github.com/0xJonaseb11/hyperIdentity/internal/pkg/crypto"
 )
 
@@ -95,6 +96,18 @@ func (c *Contract) GetCredential(ctx contractapi.TransactionContextInterface, id
 	return &cred, nil
 }
 
+func (c *Contract) GetCredentialEndorsementPolicy(ctx contractapi.TransactionContextInterface, id string) ([]string, error) {
+	if id == "" {
+		return nil, fmt.Errorf("credential id is required")
+	}
+
+	if _, err := c.GetCredential(ctx, id); err != nil {
+		return nil, err
+	}
+
+	return endorsement.ListOrgs(ctx, id)
+}
+
 func (c *Contract) GetCredentialBatch(ctx contractapi.TransactionContextInterface, batchID string) (*CredentialBatch, error) {
 	if batchID == "" {
 		return nil, fmt.Errorf("batch id is required")
@@ -176,6 +189,12 @@ func (c *Contract) issueOne(ctx contractapi.TransactionContextInterface, cred *C
 
 	if err := ctx.GetStub().SetEvent("CredentialIssued", []byte(cred.ID)); err != nil {
 		return fmt.Errorf("failed to emit event: %w", err)
+	}
+
+	if endorsement.RequiresCrossBorder(cred.IssuerCountry, cred.HolderCountry) {
+		if err := endorsement.ApplyCrossBorder(ctx, cred.ID); err != nil {
+			return err
+		}
 	}
 
 	return nil

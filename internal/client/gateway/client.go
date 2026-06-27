@@ -5,6 +5,8 @@ import (
 	"fmt"
 
 	fabricclient "github.com/hyperledger/fabric-gateway/pkg/client"
+
+	"github.com/0xJonaseb11/hyperIdentity/pkg/fabric"
 )
 
 type Config struct {
@@ -97,7 +99,7 @@ func (c *Client) Close() error {
 	if c.gateway == nil {
 		return nil
 	}
-	return c.gateway.Close()
+	return fabric.CloseGateway(c.gateway)
 }
 
 func (c *Client) Ping(ctx context.Context) error {

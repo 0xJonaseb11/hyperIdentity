@@ -43,13 +43,15 @@ func (h *CredentialHandler) Issue(w http.ResponseWriter, r *http.Request) {
 	}
 
 	item := &credential.Credential{
-		ID:           req.ID,
-		HolderDID:    req.HolderDID,
-		IssuerDID:    req.IssuerDID,
-		Type:         req.Type,
-		Status:       "ACTIVE",
-		IssuedAt:     time.Now().Unix(),
-		DocumentHash: req.DocumentHash,
+		ID:            req.ID,
+		HolderDID:     req.HolderDID,
+		IssuerDID:     req.IssuerDID,
+		Type:          req.Type,
+		Status:        "ACTIVE",
+		IssuedAt:      time.Now().Unix(),
+		DocumentHash:  req.DocumentHash,
+		HolderCountry: req.HolderCountry,
+		IssuerCountry: req.IssuerCountry,
 	}
 
 	var document []byte

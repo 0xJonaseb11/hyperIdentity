@@ -48,7 +48,7 @@ func newGatewayContractFromFabric(t *testing.T, fabricCfg config.FabricConfig) g
 	if err != nil {
 		t.Skipf("fabric gateway unavailable: %v", err)
 	}
-	t.Cleanup(func() { _ = gw.Close() })
+	t.Cleanup(func() { _ = fabric.CloseGateway(gw) })
 
 	client, err := gateway.NewClient(gw, gateway.Config{
 		MSPID:        fabricCfg.MSPID,

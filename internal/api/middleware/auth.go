@@ -40,5 +40,10 @@ func bearerToken(header string) string {
 }
 
 func isPublicRoute(path string) bool {
-	return path == "/health" || path == "/ready"
+	switch path {
+	case "/health", "/ready", "/api/openapi.yaml", "/api/docs":
+		return true
+	default:
+		return false
+	}
 }

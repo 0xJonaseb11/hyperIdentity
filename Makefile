@@ -1,4 +1,4 @@
-.PHONY: help build test test-unit integration-test bench bench-ci lint fmt clean check-docker check-fabric-bin check-org2 \
+.PHONY: help build test test-unit integration-test bench bench-ci load-test-ci lint fmt clean check-docker check-fabric-bin check-org2 \
 	setup teardown deploy deploy-cross-border wait-fabric \
 	docker-up docker-up-api docker-down docker-dev docker-build \
 	k8s-apply
@@ -15,6 +15,7 @@ help:
 	@echo "  integration-test  Run Fabric integration tests (requires test-network)"
 	@echo "  bench             Run Go benchmarks"
 	@echo "  bench-ci          Short benchmark smoke for CI"
+	@echo "  load-test-ci      API load gates for CI"
 	@echo "  lint              Run golangci-lint"
 	@echo "  fmt               Format code and tidy modules"
 	@echo "  clean             Remove build artifacts and coverage output"
@@ -51,12 +52,16 @@ bench:
 bench-ci:
 	go test -bench=. -benchmem -benchtime=50ms -count=1 ./test/benchmark/...
 
+load-test-ci:
+	LOAD_MIN_RPS=200 LOAD_MAX_P99_MS=100 go test -count=1 -timeout=30s ./test/load/...
+
 lint:
 	golangci-lint run ./...
 
 fmt:
 	gofmt -w .
 	go mod tidy
+	cp configs/api/openapi.yaml internal/api/openapi/spec.yaml
 
 clean:
 	rm -rf bin coverage.out coverage.html

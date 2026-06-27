@@ -68,10 +68,37 @@ func (r *FabricIdentityRepository) Issue(ctx context.Context, input *identity.Is
 }
 
 func (r *FabricIdentityRepository) Erase(ctx context.Context, id string) (*identity.Identity, error) {
-	_, err := r.contract.SubmitTransaction(ctx, "EraseIdentity", id)
+	_, err := r.submitWithEndorsement(ctx, id, "EraseIdentity", id)
 	if err != nil {
 		return nil, fmt.Errorf("failed to submit EraseIdentity for %s: %w", id, err)
 	}
 
 	return r.Get(ctx, id)
+}
+
+func (r *FabricIdentityRepository) GetEndorsementPolicy(ctx context.Context, id string) ([]string, error) {
+	result, err := r.contract.EvaluateTransaction(ctx, "GetIdentityEndorsementPolicy", id)
+	if err != nil {
+		return nil, fmt.Errorf("failed to evaluate GetIdentityEndorsementPolicy for %s: %w", id, err)
+	}
+
+	var orgs []string
+	if err := json.Unmarshal(result, &orgs); err != nil {
+		return nil, fmt.Errorf("failed to unmarshal endorsement policy for %s: %w", id, err)
+	}
+
+	return orgs, nil
+}
+
+func (r *FabricIdentityRepository) submitWithEndorsement(ctx context.Context, id, txName string, args ...string) ([]byte, error) {
+	orgs, err := r.GetEndorsementPolicy(ctx, id)
+	if err != nil {
+		return nil, fmt.Errorf("failed to resolve endorsement policy for %s: %w", id, err)
+	}
+
+	if len(orgs) > 0 {
+		return r.contract.SubmitTransactionWithOrgs(ctx, orgs, txName, args...)
+	}
+
+	return r.contract.SubmitTransaction(ctx, txName, args...)
 }

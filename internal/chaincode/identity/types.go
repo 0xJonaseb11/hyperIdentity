@@ -20,12 +20,13 @@ type Identity struct {
 }
 
 type identityInput struct {
-	ID          string    `json:"id"`
-	LegalName   LegalName `json:"legalName"`
-	BirthDate   int64     `json:"birthDate"`
-	Nationality string    `json:"nationality"`
-	Status      string    `json:"status"`
-	IssuedAt    int64     `json:"issuedAt"`
+	ID             string    `json:"id"`
+	LegalName      LegalName `json:"legalName"`
+	BirthDate      int64     `json:"birthDate"`
+	Nationality    string    `json:"nationality"`
+	IssuingCountry string    `json:"issuingCountry"`
+	Status         string    `json:"status"`
+	IssuedAt       int64     `json:"issuedAt"`
 }
 
 func (in identityInput) toPublic() Identity {
@@ -47,22 +48,24 @@ func (in identityInput) toPII() IdentityPII {
 }
 
 type IssueInput struct {
-	ID          string    `json:"id"`
-	LegalName   LegalName `json:"legalName"`
-	BirthDate   int64     `json:"birthDate"`
-	Nationality string    `json:"nationality"`
-	Status      string    `json:"status"`
-	IssuedAt    int64     `json:"issuedAt"`
+	ID             string    `json:"id"`
+	LegalName      LegalName `json:"legalName"`
+	BirthDate      int64     `json:"birthDate"`
+	Nationality    string    `json:"nationality"`
+	IssuingCountry string    `json:"issuingCountry"`
+	Status         string    `json:"status"`
+	IssuedAt       int64     `json:"issuedAt"`
 }
 
 func (in *IssueInput) asInternal() identityInput {
 	return identityInput{
-		ID:          in.ID,
-		LegalName:   in.LegalName,
-		BirthDate:   in.BirthDate,
-		Nationality: in.Nationality,
-		Status:      in.Status,
-		IssuedAt:    in.IssuedAt,
+		ID:             in.ID,
+		LegalName:      in.LegalName,
+		BirthDate:      in.BirthDate,
+		Nationality:    in.Nationality,
+		IssuingCountry: in.IssuingCountry,
+		Status:         in.Status,
+		IssuedAt:       in.IssuedAt,
 	}
 }
 
